@@ -97,11 +97,12 @@
     if (!player || !grid || grid.length !== ROWS) return;
     if (mode !== 'playing' && mode !== 'paused' && mode !== 'ready') return;
     try {
+      const totalLives = activePlayers().reduce((sum, p) => sum + Math.max(0, p.lives || 0), 0);
       const payload = {
         levelIdx: currentLevelIdx,
         playerCount,
         score,
-        lives,
+        lives: totalLives,
         totalChocos,
         chocosLeft,
         grid: grid.map((row) => row.join('')),
@@ -109,19 +110,22 @@
           x: player.x,
           y: player.y,
           dir: player.dir,
-          nextDir: player.nextDir
+          nextDir: player.nextDir,
+          lives: player.lives
         },
         player2: player2 ? {
           x: player2.x,
           y: player2.y,
           dir: player2.dir,
-          nextDir: player2.nextDir
+          nextDir: player2.nextDir,
+          lives: player2.lives
         } : null,
         player3: player3 ? {
           x: player3.x,
           y: player3.y,
           dir: player3.dir,
-          nextDir: player3.nextDir
+          nextDir: player3.nextDir,
+          lives: player3.lives
         } : null,
         waterTimer,
         waterMax,
@@ -182,9 +186,10 @@
   let score = 0;
   const STARTING_LIVES = 4;
   const BOSS_LIVES = 3;
-  const maxLivesFor = (cfg) => {
-    const base = cfg && cfg.isBoss ? BOSS_LIVES : STARTING_LIVES;
-    return base + (cfg && cfg.id >= 31 ? 1 : 0);
+  const maxLivesFor = (cfg, count = playerCount) => {
+    const base = (cfg && cfg.isBoss ? BOSS_LIVES : STARTING_LIVES) + (cfg && cfg.id >= 31 ? 1 : 0);
+    const penalty = count === 3 ? 2 : (count === 2 ? 1 : 0);
+    return Math.max(1, base - penalty);
   };
   let lives = STARTING_LIVES;
   let totalChocos = 0;
@@ -208,9 +213,9 @@
 
   function activePlayers() {
     const list = [];
-    if (player) list.push(player);
-    if (player2) list.push(player2);
-    if (player3) list.push(player3);
+    if (player && player.lives > 0) list.push(player);
+    if (player2 && player2.lives > 0) list.push(player2);
+    if (player3 && player3.lives > 0) list.push(player3);
     return list;
   }
 
@@ -327,7 +332,24 @@
   function syncHud() {
     elScore.textContent = score.toLocaleString();
     elHigh.textContent = highScore.toLocaleString();
-    elLives.textContent = lives > 0 ? '😬'.repeat(lives) : '💀';
+    const perMax = maxLivesFor(levelCfg, playerCount);
+    const inRun = mode !== 'title';
+    if (playerCount > 1) {
+      const p1L = (inRun && player) ? player.lives : perMax;
+      const p2L = (inRun && player2) ? player2.lives : perMax;
+      const parts = [
+        `P1:${p1L > 0 ? '😬'.repeat(p1L) : '💀'}`,
+        `P2:${p2L > 0 ? '😬'.repeat(p2L) : '💀'}`
+      ];
+      if (playerCount >= 3) {
+        const p3L = (inRun && player3) ? player3.lives : perMax;
+        parts.push(`P3:${p3L > 0 ? '😬'.repeat(p3L) : '💀'}`);
+      }
+      elLives.textContent = parts.join(' ');
+    } else {
+      const p1L = (inRun && player) ? player.lives : perMax;
+      elLives.textContent = p1L > 0 ? '😬'.repeat(p1L) : '💀';
+    }
     elStageLabel.textContent = `STAGE ${levelCfg.id} · ${levelCfg.name.toUpperCase()}`;
     elChocoLeft.textContent = String(chocosLeft);
 
@@ -486,6 +508,9 @@
       }
     }
 
+    const perPlayerLives = maxLivesFor(levelCfg, playerCount);
+    lives = perPlayerLives;
+
     player = {
       x: playerSpawn.x,
       y: playerSpawn.y,
@@ -496,7 +521,9 @@
       speed: levelCfg.playerSpeed * TILE,
       chompPhase: 0,
       invulnTimer: 0,
-      isPlayer2: false
+      lives: perPlayerLives,
+      isPlayer2: false,
+      isPlayer3: false
     };
 
     const openAdj = [];
@@ -520,6 +547,7 @@
         speed: levelCfg.playerSpeed * TILE,
         chompPhase: 0,
         invulnTimer: 0,
+        lives: perPlayerLives,
         isPlayer2: true,
         isPlayer3: false
       };
@@ -539,6 +567,7 @@
         speed: levelCfg.playerSpeed * TILE,
         chompPhase: 0,
         invulnTimer: 0,
+        lives: perPlayerLives,
         isPlayer2: false,
         isPlayer3: true
       };
@@ -654,6 +683,9 @@
       player.y = saved.player.y;
       player.dir = { ...saved.player.dir };
       player.nextDir = { ...saved.player.nextDir };
+      player.lives = typeof saved.player.lives === 'number'
+        ? Math.max(0, Math.min(cap, saved.player.lives))
+        : cap;
       player.invulnTimer = 2.0;
     }
     if (player2 && saved.player2) {
@@ -661,6 +693,9 @@
       player2.y = saved.player2.y;
       player2.dir = { ...saved.player2.dir };
       player2.nextDir = { ...saved.player2.nextDir };
+      player2.lives = typeof saved.player2.lives === 'number'
+        ? Math.max(0, Math.min(cap, saved.player2.lives))
+        : cap;
       player2.invulnTimer = 2.0;
     }
     if (player3 && saved.player3) {
@@ -668,8 +703,12 @@
       player3.y = saved.player3.y;
       player3.dir = { ...saved.player3.dir };
       player3.nextDir = { ...saved.player3.nextDir };
+      player3.lives = typeof saved.player3.lives === 'number'
+        ? Math.max(0, Math.min(cap, saved.player3.lives))
+        : cap;
       player3.invulnTimer = 2.0;
     }
+    lives = activePlayers().reduce((sum, p) => sum + p.lives, 0);
     waterTimer = saved.waterTimer || 0;
     waterMax = saved.waterMax || levelCfg.waterDuration;
     bonusSpawned = Boolean(saved.bonusSpawned);
@@ -761,7 +800,7 @@
     if (mode !== 'playing') return;
     const idx = playerIdx === true ? 1 : (playerIdx === false ? 0 : playerIdx);
     const shooter = idx === 2 ? player3 : (idx === 1 ? player2 : player);
-    if (!shooter) return;
+    if (!shooter || shooter.lives <= 0) return;
     const cd = idx === 2 ? splashCooldown3 : (idx === 1 ? splashCooldown2 : splashCooldown);
     const hasWater = waterTimer > 0 || (levelCfg.isBoss && bossPhase >= 2);
     if (!hasWater || cd > 0) return;
@@ -1489,9 +1528,12 @@
   }
 
   function finishKnockout() {
-    lives--;
+    const victim = (knockoutAnim && knockoutAnim.victim) || player;
+    victim.lives = Math.max(0, (victim.lives || 1) - 1);
+    lives = activePlayers().reduce((sum, p) => sum + p.lives, 0);
     syncHud();
-    if (lives <= 0) {
+
+    if (activePlayers().length === 0) {
       mode = 'gameover';
       clearRunState();
       Chompers.Audio.setBgm('none');
@@ -1504,24 +1546,27 @@
       return;
     }
 
-    // Respawn the knocked-out player with brief invincibility & clear immediate hazards
-    const victim = (knockoutAnim && knockoutAnim.victim) || player;
-    victim.x = victim.spawnX;
-    victim.y = victim.spawnY;
-    victim.dir = victim.isPlayer2 ? { x: -1, y: 0 } : { x: 1, y: 0 };
-    victim.nextDir = { ...victim.dir };
-    victim.invulnTimer = 3.2;
+    if (victim.lives > 0) {
+      // Respawn the hit player with brief invincibility & clear immediate hazards
+      victim.x = victim.spawnX;
+      victim.y = victim.spawnY;
+      victim.dir = victim.isPlayer2 ? { x: -1, y: 0 } : { x: 1, y: 0 };
+      victim.nextDir = { ...victim.dir };
+      victim.invulnTimer = 3.2;
+      // Nudge any bucket that is right on top of respawn
+      buckets.forEach((b) => {
+        if (Math.hypot(b.x - victim.x, b.y - victim.y) < TILE * 3.5 && b.state !== 'pen') {
+          b.x = b.exitX;
+          b.y = b.exitY;
+        }
+      });
+    } else {
+      const label = victim.isPlayer3 ? 'P3 KO!' : (victim.isPlayer2 ? 'P2 KO!' : 'P1 KO!');
+      floatTexts.push({ x: victim.x, y: victim.y - 14, text: `💀 ${label}`, color: '#f87171', life: 1.4, maxLife: 1.4 });
+    }
+
     lavaDrops = [];
     lavaPuddles = [];
-
-    // Nudge any bucket that is right on top of respawn
-    buckets.forEach((b) => {
-      if (Math.hypot(b.x - victim.x, b.y - victim.y) < TILE * 3.5 && b.state !== 'pen') {
-        b.x = b.exitX;
-        b.y = b.exitY;
-      }
-    });
-
     knockoutAnim = null;
     mode = 'playing';
     saveRunState();
@@ -2155,8 +2200,10 @@
   function setPlayerMode(n) {
     Chompers.Audio.sfx.unlock();
     playerCount = n;
+    lives = maxLivesFor(levelCfg, playerCount);
     saveProgress();
     syncModeUi();
+    syncHud();
     Chompers.Audio.sfx.comicPop();
   }
   btnMode1p.addEventListener('click', () => setPlayerMode(1));
@@ -2208,9 +2255,12 @@
     unlockedStage = 1;
     highScore = 0;
     score = 0;
-    lives = STARTING_LIVES;
     currentLevelIdx = 0;
     levelCfg = Chompers.LEVELS[0];
+    lives = maxLivesFor(levelCfg, playerCount);
+    player = null;
+    player2 = null;
+    player3 = null;
     grid = Chompers.LEVELS[0].map.map((row) => row.split(''));
     chocosLeft = 0;
     clearRunState();
@@ -2259,11 +2309,12 @@
     levelCfg = Chompers.LEVELS[currentLevelIdx];
     grid = initialSave.grid.map((row) => row.split(''));
     score = initialSave.score || 0;
-    const cap = maxLivesFor(levelCfg);
+    const cap = maxLivesFor(levelCfg, playerCount);
     lives = Math.min(cap, initialSave.lives || cap);
     chocosLeft = initialSave.chocosLeft || 0;
   } else {
     grid = Chompers.LEVELS[0].map.map((row) => row.split(''));
+    lives = maxLivesFor(levelCfg, playerCount);
   }
   updateContinueButton();
   syncHud();
