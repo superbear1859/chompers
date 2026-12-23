@@ -156,6 +156,8 @@
   let currentLevelIdx = 0;
   let score = 0;
   const STARTING_LIVES = 4;
+  const BOSS_LIVES = 3;
+  const maxLivesFor = (cfg) => (cfg && cfg.isBoss ? BOSS_LIVES : STARTING_LIVES);
   let lives = STARTING_LIVES;
   let totalChocos = 0;
   let chocosLeft = 0;
@@ -356,7 +358,9 @@
     levelCfg = Chompers.LEVELS[idx];
     if (resetScoreAndLives) {
       score = 0;
-      lives = STARTING_LIVES;
+      lives = maxLivesFor(levelCfg);
+    } else if (levelCfg.isBoss) {
+      lives = BOSS_LIVES;
     }
 
     grid = levelCfg.map.map((row) => row.split(''));
@@ -473,7 +477,8 @@
     }
     loadStage(saved.levelIdx, false);
     score = saved.score || 0;
-    lives = Math.min(STARTING_LIVES, saved.lives || STARTING_LIVES);
+    const cap = maxLivesFor(levelCfg);
+    lives = Math.min(cap, saved.lives || cap);
     totalChocos = saved.totalChocos || totalChocos;
     grid = saved.grid.map((row) => row.split(''));
 
@@ -1586,7 +1591,7 @@
   document.getElementById('btn-quit-title').addEventListener('click', () => showTitleScreen());
 
   document.getElementById('btn-retry-stage').addEventListener('click', () => {
-    lives = STARTING_LIVES;
+    lives = maxLivesFor(levelCfg);
     loadStage(currentLevelIdx, false);
   });
   document.getElementById('btn-go-title').addEventListener('click', () => showTitleScreen());
@@ -1610,7 +1615,8 @@
     levelCfg = Chompers.LEVELS[currentLevelIdx];
     grid = initialSave.grid.map((row) => row.split(''));
     score = initialSave.score || 0;
-    lives = Math.min(STARTING_LIVES, initialSave.lives || STARTING_LIVES);
+    const cap = maxLivesFor(levelCfg);
+    lives = Math.min(cap, initialSave.lives || cap);
     chocosLeft = initialSave.chocosLeft || 0;
   } else {
     grid = Chompers.LEVELS[0].map.map((row) => row.split(''));
