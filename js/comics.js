@@ -444,6 +444,131 @@
         `, '#F0F9FF')
       ]
     },
+    emperorObsidian: {
+      title: 'WEIRD GUY COMICS · EMPEROR FROZEN!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 300, scale: 1.48, color: '#1E1B4B', emperor: true, obsidian: true })}
+          ${weirdGuySvg({ x: 145, y: 305, scale: 0.92, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 335, cy: 94, rx: 210, ry: 56, tailX: 365, tailY: 200, fill: '#F1F5F9',
+            lines: ['THE EMPEROR... TURNED TO', 'SOLID OBSIDIAN?! IMPOSSIBLE!!'], fontSize: 18
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 350, y: 295, scale: 1.45, rot: 5, color: '#A855F7', crown: true })}
+          ${weirdGuySvg({ x: 112, y: 318, scale: 0.78, eyes: 'wide', mouth: 'yell', arms: 'up' })}
+          ${speechBubble({
+            cx: 295, cy: 90, rx: 224, ry: 58, tailX: 350, tailY: 185, spiky: true, fill: '#F3E8FF',
+            lines: ['HEH HEH... NEXT UP:', 'THE MAGMA PHANTOM IN CHAPTER 7!!'], fontSize: 18
+          })}
+        `, '#FAF5FF')
+      ]
+    },
+    phantomIntro: {
+      title: 'WEIRD GUY COMICS · MAGMA PHANTOM!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 355, y: 290, scale: 1.5, rot: -6, color: '#A855F7', crown: true })}
+          ${weirdGuySvg({ x: 112, y: 320, scale: 0.78, eyes: 'wide', mouth: 'yell' })}
+          ${speechBubble({
+            cx: 285, cy: 88, rx: 224, ry: 58, tailX: 350, tailY: 175, spiky: true, fill: '#F3E8FF',
+            lines: ['BOO!! I AM THE MAGMA PHANTOM!!', 'I CAN TELEPORT ANYWHERE!!'], fontSize: 18
+          })}
+        `, '#FAF5FF'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 300, scale: 1.02, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 222, ry: 58, tailX: 265, tailY: 195, fill: '#E0F2FE',
+            lines: ['TELEPORT ALL YOU WANT!!', 'MY WATER STILL FINDS YOU!!'], fontSize: 18
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    phantomObsidian: {
+      title: 'WEIRD GUY COMICS · PHANTOM COOLED!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 300, scale: 1.42, color: '#1E1B4B', crown: true, obsidian: true })}
+          ${weirdGuySvg({ x: 145, y: 305, scale: 0.92, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 340, cy: 94, rx: 205, ry: 56, tailX: 365, tailY: 200, fill: '#F1F5F9',
+            lines: ['HOW DID YOU SPLASH A GHOST?!', 'NOW I AM OBSIDIAN!!'], fontSize: 18
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 350, y: 288, scale: 1.62, rot: 2, color: '#EA580C', crown: true })}
+          ${weirdGuySvg({ x: 108, y: 320, scale: 0.75, eyes: 'wide', mouth: 'yell', arms: 'up' })}
+          ${speechBubble({
+            cx: 290, cy: 88, rx: 226, ry: 58, tailX: 345, tailY: 170, spiky: true, fill: '#FFEDD5',
+            lines: ['RUMBLE!! THE VOLCANO TITAN', 'AWAITS IN CHAPTER 8!!'], fontSize: 18
+          })}
+        `, '#FFF7ED')
+      ]
+    },
+    titanIntro: {
+      title: 'WEIRD GUY COMICS · VOLCANO TITAN!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 355, y: 282, scale: 1.65, rot: 0, color: '#EA580C', crown: true })}
+          ${weirdGuySvg({ x: 108, y: 322, scale: 0.74, eyes: 'wide', mouth: 'yell' })}
+          ${speechBubble({
+            cx: 285, cy: 86, rx: 228, ry: 58, tailX: 345, tailY: 165, spiky: true, fill: '#FFEDD5',
+            lines: ['I AM THE VOLCANO TITAN!!', 'DODGE MY 8-WAY LAVA ERUPTIONS!!'], fontSize: 18
+          })}
+        `, '#FFF7ED'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 300, scale: 1.02, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 222, ry: 58, tailX: 265, tailY: 195, fill: '#FEF9C3',
+            lines: ['BIGGER BUCKET JUST MEANS', 'A BIGGER SPLASH!!'], fontSize: 19
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    titanObsidian: {
+      title: 'WEIRD GUY COMICS · TITAN FROZEN!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 295, scale: 1.56, color: '#1E1B4B', crown: true, obsidian: true })}
+          ${weirdGuySvg({ x: 140, y: 308, scale: 0.9, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 340, cy: 94, rx: 210, ry: 56, tailX: 365, tailY: 195, fill: '#F1F5F9',
+            lines: ['MY VOLCANO... EXTINGUISHED?!', 'SOLID OBSIDIAN TITAN!!'], fontSize: 18
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 350, y: 285, scale: 1.62, rot: -4, color: '#DC2626', emperor: true })}
+          ${weirdGuySvg({ x: 108, y: 320, scale: 0.74, eyes: 'wide', mouth: 'chomp', arms: 'up' })}
+          ${speechBubble({
+            cx: 290, cy: 88, rx: 228, ry: 58, tailX: 345, tailY: 170, spiky: true, fill: '#FEE2E2',
+            lines: ['ONLY ONE BOSS REMAINS:', 'THE COSMIC LAVA OVERLORD!!'], fontSize: 18
+          })}
+        `, '#FEF2F2')
+      ]
+    },
+    overlordIntro: {
+      title: 'WEIRD GUY COMICS · FINAL OVERLORD!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 355, y: 282, scale: 1.68, rot: -3, color: '#DC2626', emperor: true })}
+          <circle cx="210" cy="250" r="20" fill="#F97316" stroke="#E879F9" stroke-width="4"/>
+          <circle cx="210" cy="250" r="10" fill="#FEF08A"/>
+          ${weirdGuySvg({ x: 105, y: 322, scale: 0.74, eyes: 'wide', mouth: 'chomp' })}
+          ${speechBubble({
+            cx: 285, cy: 84, rx: 232, ry: 58, tailX: 345, tailY: 162, spiky: true, fill: '#FEE2E2',
+            lines: ['I AM THE COSMIC LAVA OVERLORD!!', 'TELEPORTS, ERUPTIONS & FIREBALLS!!'], fontSize: 17
+          })}
+        `, '#FEF2F2'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 300, scale: 1.05, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 226, ry: 58, tailX: 265, tailY: 195, spiky: true, fill: '#FEF9C3',
+            lines: ['STAGE 45 GRAND FINALE!!', 'MY CHOMPERS ARE READY!!'], fontSize: 19
+          })}
+        `, '#F0F9FF')
+      ]
+    },
     victory: {
       title: 'WEIRD GUY COMICS · VICTORY!!',
       panels: [

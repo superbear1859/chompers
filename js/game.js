@@ -302,7 +302,15 @@
       elBossWrap.classList.remove('hidden');
       const elBossLabel = document.getElementById('boss-phase-label');
       if (elBossLabel) {
-        elBossLabel.textContent = levelCfg.isEmperor ? '👑 LAVA BUCKET EMPEROR' : '👑 KING LAVA BUCKET';
+        const variant = levelCfg.bossVariant || (levelCfg.isEmperor ? 'emperor' : 'king');
+        const labelMap = {
+          king: '👑 KING LAVA BUCKET',
+          emperor: '👑 LAVA BUCKET EMPEROR',
+          phantom: '👻 MAGMA PHANTOM',
+          titan: '🌋 VOLCANO TITAN',
+          overlord: '🌌 COSMIC LAVA OVERLORD'
+        };
+        elBossLabel.textContent = labelMap[variant] || '👑 KING LAVA BUCKET';
       }
       if (bossPhase === 3) {
         const totalG = levelCfg.guardCount || 2;
@@ -468,6 +476,10 @@
         maxHp: levelCfg.bossMaxHp,
         hitFlash: 0,
         flingTimer: 1.8,
+        teleportTimer: 4.5,
+        teleportTarget: null,
+        teleportWarn: 0,
+        attackCycle: 0,
         state: 'chase'
       };
     } else {
@@ -1043,7 +1055,8 @@
       { c: 19, r: 1 },
       { c: 1, r: 19 },
       { c: 19, r: 19 },
-      { c: 10, r: 1 }
+      { c: 10, r: 1 },
+      { c: 10, r: 19 }
     ];
     // Sort spawn corners farthest from Weird Guy so guards never spawn on top of him
     corners.sort((a, b) => {
@@ -1103,34 +1116,95 @@
     boss.x = nx;
     boss.y = ny;
 
-    // Fling lava drops (or WALL-PIERCING FIREBALLS for the Lava Bucket Emperor!)
+    const variant = levelCfg.bossVariant || (levelCfg.isEmperor ? 'emperor' : 'king');
+
+    // Phantom & Overlord fair teleportation (0.85s warning ring at destination)
+    if (variant === 'phantom' || variant === 'overlord') {
+      if (boss.teleportTarget) {
+        boss.teleportWarn -= dt;
+        if (boss.teleportWarn <= 0) {
+          spawnParticles(boss.x, boss.y, '#a855f7', 16, 120);
+          boss.x = boss.teleportTarget.x;
+          boss.y = boss.teleportTarget.y;
+          spawnParticles(boss.x, boss.y, '#e879f9', 18, 130);
+          boss.teleportTarget = null;
+          boss.teleportTimer = variant === 'overlord' ? 5.2 : 4.2;
+          Chompers.Audio.sfx.comicPop();
+        }
+      } else {
+        boss.teleportTimer -= dt;
+        if (boss.teleportTimer <= 0) {
+          const spots = [
+            tileCenter(4, 4), tileCenter(16, 4),
+            tileCenter(4, 15), tileCenter(16, 15),
+            tileCenter(10, 6), tileCenter(10, 13)
+          ].filter((s) => Math.hypot(s.x - player.x, s.y - player.y) > TILE * 4.5);
+          if (spots.length) {
+            boss.teleportTarget = spots[Math.floor(Math.random() * spots.length)];
+            boss.teleportWarn = 0.85;
+          } else {
+            boss.teleportTimer = 2.0;
+          }
+        }
+      }
+    }
+
+    // Fling lava drops / wall-piercing fireballs / eruption rings!
     boss.flingTimer -= dt;
     if (boss.flingTimer <= 0) {
-      const isEmp = Boolean(levelCfg.isEmperor);
-      boss.flingTimer = isEmp
-        ? (bossPhase === 2 ? 1.7 : 2.35)
-        : (bossPhase === 2 ? 1.75 : 2.8);
-      const count = isEmp
-        ? (bossPhase === 2 ? 3 : 1)
-        : (bossPhase === 2 ? 2 : 1);
-      const baseAng = Math.atan2(player.y - boss.y, player.x - boss.x);
-      for (let i = 0; i < count; i++) {
-        const spread = count === 1
-          ? 0
-          : (count === 3 ? (i - 1) * 0.25 : (i === 0 ? -0.22 : 0.22));
-        const a = baseAng + spread;
-        const spd = (isEmp ? (bossPhase === 2 ? 5.2 : 4.4) : (bossPhase === 2 ? 5.0 : 4.2)) * TILE;
-        lavaDrops.push({
-          x: boss.x,
-          y: boss.y,
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          life: isEmp ? 3.2 : 1.7,
-          pierceWalls: isEmp,
-          isFireball: isEmp
-        });
+      boss.attackCycle = (boss.attackCycle || 0) + 1;
+      const isEmp = variant === 'emperor';
+      const isTitan = variant === 'titan';
+      const isOverlord = variant === 'overlord';
+      const isPhantom = variant === 'phantom';
+
+      if (isTitan || (isOverlord && boss.attackCycle % 2 === 0)) {
+        // Radial lava eruption ring!
+        const spokes = isTitan ? (bossPhase === 2 ? 8 : 4) : 6;
+        const offset = (boss.attackCycle % 2) * (Math.PI / spokes);
+        const spd = (bossPhase === 2 ? 4.6 : 3.9) * TILE;
+        for (let i = 0; i < spokes; i++) {
+          const a = offset + (i / spokes) * Math.PI * 2;
+          lavaDrops.push({
+            x: boss.x,
+            y: boss.y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            life: isOverlord ? 2.6 : 1.9,
+            pierceWalls: isOverlord,
+            isFireball: isOverlord
+          });
+        }
+        boss.flingTimer = isTitan ? (bossPhase === 2 ? 2.1 : 2.9) : 1.95;
+        spawnParticles(boss.x, boss.y, '#f97316', 16, 120);
+        Chompers.Audio.sfx.bossFling();
+      } else {
+        const useFireball = isEmp || isOverlord;
+        boss.flingTimer = useFireball
+          ? (bossPhase === 2 ? 1.7 : 2.35)
+          : (isPhantom ? (bossPhase === 2 ? 1.55 : 2.3) : (bossPhase === 2 ? 1.75 : 2.8));
+        const count = useFireball
+          ? (bossPhase === 2 ? 3 : 1)
+          : (bossPhase === 2 ? 2 : 1);
+        const baseAng = Math.atan2(player.y - boss.y, player.x - boss.x);
+        for (let i = 0; i < count; i++) {
+          const spread = count === 1
+            ? 0
+            : (count === 3 ? (i - 1) * 0.25 : (i === 0 ? -0.22 : 0.22));
+          const a = baseAng + spread;
+          const spd = (useFireball ? (bossPhase === 2 ? 5.2 : 4.4) : (bossPhase === 2 ? 5.0 : 4.2)) * TILE;
+          lavaDrops.push({
+            x: boss.x,
+            y: boss.y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            life: useFireball ? 3.2 : 1.7,
+            pierceWalls: useFireball,
+            isFireball: useFireball
+          });
+        }
+        Chompers.Audio.sfx.bossFling();
       }
-      Chompers.Audio.sfx.bossFling();
     }
 
     // Direct contact with Boss
@@ -1568,16 +1642,34 @@
       });
     }
 
-    // Boss (King Lava Bucket or Lava Bucket Emperor!)
+    // Boss teleport warning ring (Magma Phantom & Cosmic Overlord)
+    if (boss && boss.teleportTarget && boss.state !== 'cooled') {
+      ctx.save();
+      ctx.translate(boss.teleportTarget.x, boss.teleportTarget.y);
+      ctx.strokeStyle = '#e879f9';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 4]);
+      ctx.shadowColor = '#a855f7';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22 + Math.sin(elapsedTime * 22) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Boss (King, Emperor, Phantom, Titan, or Overlord!)
     if (boss) {
+      const variant = levelCfg.bossVariant || (levelCfg.isEmperor ? 'emperor' : 'king');
+      const scaleMap = { king: 1.85, phantom: 1.9, emperor: 2.05, titan: 2.15, overlord: 2.2 };
       const bossFlash = boss.hitFlash > 0 && Math.floor(elapsedTime * 30) % 2 === 0;
       Chompers.Sprites.drawLavaBucket(ctx, boss.x, boss.y, {
-        type: Chompers.BUCKET_TYPES[0],
+        type: variant === 'phantom' ? Chompers.BUCKET_TYPES[2] : Chompers.BUCKET_TYPES[0],
         state: boss.state === 'cooled' ? 'cooled' : (bossFlash ? 'frightened' : 'chase'),
         flashing: bossFlash,
-        scale: levelCfg.isEmperor ? 2.05 : 1.85,
+        scale: scaleMap[variant] || 1.85,
         isBoss: true,
         isEmperor: Boolean(levelCfg.isEmperor),
+        bossVariant: variant,
         bossHpRatio: boss.hp / boss.maxHp,
         time: elapsedTime
       });

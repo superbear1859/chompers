@@ -262,8 +262,11 @@
       tilt = 0,
       isBoss = false,
       isEmperor = false,
+      bossVariant = null,
       bossHpRatio = 1
     } = opts;
+
+    const variant = bossVariant || (isEmperor ? 'emperor' : (isBoss ? 'king' : null));
 
     ctx.save();
     ctx.translate(x, y);
@@ -277,20 +280,52 @@
     const isFlashWhite = state === 'frightened' && flashing && Math.floor(time * 10) % 2 === 0;
     const isCooled = state === 'cooled';
 
-    // Emperor flowing royal cape behind bucket
-    if (isEmperor) {
+    // Variant-specific back effects (Cape, Phantom Wisps, Titan Smokestacks, Overlord Cosmic Wings)
+    if (variant === 'emperor' || variant === 'overlord') {
       const flutter = Math.sin(time * 10) * 2.2;
       ctx.save();
-      ctx.fillStyle = isCooled ? '#312e81' : '#7e22ce';
-      ctx.strokeStyle = '#fbbf24';
+      ctx.fillStyle = isCooled ? '#312e81' : (variant === 'overlord' ? '#4c1d95' : '#7e22ce');
+      ctx.strokeStyle = variant === 'overlord' ? '#38bdf8' : '#fbbf24';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(-10, -4);
-      ctx.lineTo(-16 - flutter * 0.4, 13);
-      ctx.quadraticCurveTo(0, 16 + flutter * 0.3, 16 + flutter * 0.4, 13);
+      ctx.lineTo(-17 - flutter * 0.4, 13);
+      ctx.quadraticCurveTo(0, 17 + flutter * 0.3, 17 + flutter * 0.4, 13);
       ctx.lineTo(10, -4);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (variant === 'phantom' && !isCooled) {
+      ctx.save();
+      ctx.globalAlpha = 0.45 + Math.sin(time * 8) * 0.15;
+      ctx.fillStyle = '#a855f7';
+      ctx.beginPath();
+      ctx.arc(0, 2, 14.5 + Math.sin(time * 12) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (variant === 'titan') {
+      // Twin iron volcano smokestacks behind the bucket
+      ctx.save();
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(-13.5, -14, 4.5, 11);
+      ctx.strokeRect(-13.5, -14, 4.5, 11);
+      ctx.fillRect(9, -14, 4.5, 11);
+      ctx.strokeRect(9, -14, 4.5, 11);
+      ctx.restore();
+    }
+
+    if (variant === 'overlord' && !isCooled) {
+      // Cosmic halo ring
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.6;
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.ellipse(0, -19, 13, 3.5, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
