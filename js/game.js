@@ -68,25 +68,28 @@
   const btnContinue = document.getElementById('btn-continue');
   const btnMode1p = document.getElementById('btn-mode-1p');
   const btnMode2p = document.getElementById('btn-mode-2p');
+  const btnMode3p = document.getElementById('btn-mode-3p');
   const elControlsLegend = document.getElementById('controls-legend');
 
   // --- PERSISTENCE ---
   const SAVE_KEY = 'chompers_run_v1';
   let highScore = 0;
   let unlockedStage = 1;
-  let twoPlayer = false;
+  let playerCount = 1;
   let autoSaveTimer = 0;
   try {
     highScore = parseInt(localStorage.getItem('chompers_highscore') || '0', 10) || 0;
     unlockedStage = Math.max(1, Math.min(Chompers.LEVELS.length, parseInt(localStorage.getItem('chompers_unlocked') || '1', 10) || 1));
-    twoPlayer = localStorage.getItem('chompers_two_player') === '1';
+    const savedPc = parseInt(localStorage.getItem('chompers_player_count') || '0', 10);
+    if (savedPc >= 1 && savedPc <= 3) playerCount = savedPc;
+    else if (localStorage.getItem('chompers_two_player') === '1') playerCount = 2;
   } catch (_) {}
 
   function saveProgress() {
     try {
       localStorage.setItem('chompers_highscore', String(highScore));
       localStorage.setItem('chompers_unlocked', String(unlockedStage));
-      localStorage.setItem('chompers_two_player', twoPlayer ? '1' : '0');
+      localStorage.setItem('chompers_player_count', String(playerCount));
     } catch (_) {}
   }
 
@@ -96,7 +99,7 @@
     try {
       const payload = {
         levelIdx: currentLevelIdx,
-        twoPlayer,
+        playerCount,
         score,
         lives,
         totalChocos,
@@ -113,6 +116,12 @@
           y: player2.y,
           dir: player2.dir,
           nextDir: player2.nextDir
+        } : null,
+        player3: player3 ? {
+          x: player3.x,
+          y: player3.y,
+          dir: player3.dir,
+          nextDir: player3.nextDir
         } : null,
         waterTimer,
         waterMax,
@@ -158,7 +167,8 @@
     const saved = readRunState();
     if (saved) {
       const lvl = Chompers.LEVELS[saved.levelIdx];
-      const tag = saved.twoPlayer ? '2P · ' : '';
+      const pc = saved.playerCount || (saved.twoPlayer ? 2 : 1);
+      const tag = pc > 1 ? `${pc}P · ` : '';
       btnContinue.textContent = `▶ CONTINUE · ${tag}STAGE ${lvl.id} (${saved.chocosLeft} 🍫)`;
       btnContinue.classList.remove('hidden');
     } else {
@@ -184,6 +194,7 @@
 
   let player = null;
   let player2 = null;
+  let player3 = null;
   let buckets = [];
   let boss = null;
   let bossPhase = 1;
@@ -192,19 +203,30 @@
   let waterMax = 8;
   let splashCooldown = 0;
   let splashCooldown2 = 0;
+  let splashCooldown3 = 0;
   let bucketCombo = 0;
 
   function activePlayers() {
-    if (player && player2) return [player, player2];
-    if (player) return [player];
-    return [];
+    const list = [];
+    if (player) list.push(player);
+    if (player2) list.push(player2);
+    if (player3) list.push(player3);
+    return list;
   }
 
   function getNearestPlayer(x, y) {
-    if (!player2) return player;
-    const d1 = Math.hypot(player.x - x, player.y - y);
-    const d2 = Math.hypot(player2.x - x, player2.y - y);
-    return d2 < d1 ? player2 : player;
+    const list = activePlayers();
+    if (!list.length) return player;
+    let best = list[0];
+    let bestD = Math.hypot(best.x - x, best.y - y);
+    for (let i = 1; i < list.length; i++) {
+      const d = Math.hypot(list[i].x - x, list[i].y - y);
+      if (d < bestD) {
+        bestD = d;
+        best = list[i];
+      }
+    }
+    return best;
   }
 
   let bonusItem = null;
@@ -378,7 +400,7 @@
 
   // --- CUTSCENES ---
   function startCutscene(key, onDone) {
-    const cs = Chompers.Comics.getCutscene(key, twoPlayer);
+    const cs = Chompers.Comics.getCutscene(key, playerCount);
     if (!cs) {
       if (onDone) onDone();
       return;
@@ -477,16 +499,17 @@
       isPlayer2: false
     };
 
-    if (twoPlayer) {
-      let p2Spawn = playerSpawn;
-      for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        const nc = playerSpawnTile.c + dc;
-        const nr = playerSpawnTile.r + dr;
-        if (!isWall(nc, nr, false)) {
-          p2Spawn = tileCenter(nc, nr);
-          break;
-        }
+    const openAdj = [];
+    for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const nc = playerSpawnTile.c + dc;
+      const nr = playerSpawnTile.r + dr;
+      if (!isWall(nc, nr, false)) {
+        openAdj.push(tileCenter(nc, nr));
       }
+    }
+
+    if (playerCount >= 2) {
+      const p2Spawn = openAdj[0] || playerSpawn;
       player2 = {
         x: p2Spawn.x,
         y: p2Spawn.y,
@@ -497,16 +520,37 @@
         speed: levelCfg.playerSpeed * TILE,
         chompPhase: 0,
         invulnTimer: 0,
-        isPlayer2: true
+        isPlayer2: true,
+        isPlayer3: false
       };
     } else {
       player2 = null;
+    }
+
+    if (playerCount >= 3) {
+      const p3Spawn = openAdj[1] || openAdj[0] || playerSpawn;
+      player3 = {
+        x: p3Spawn.x,
+        y: p3Spawn.y,
+        spawnX: p3Spawn.x,
+        spawnY: p3Spawn.y,
+        dir: { x: 1, y: 0 },
+        nextDir: { x: 1, y: 0 },
+        speed: levelCfg.playerSpeed * TILE,
+        chompPhase: 0,
+        invulnTimer: 0,
+        isPlayer2: false,
+        isPlayer3: true
+      };
+    } else {
+      player3 = null;
     }
 
     waterTimer = 0;
     waterMax = levelCfg.waterDuration;
     splashCooldown = 0;
     splashCooldown2 = 0;
+    splashCooldown3 = 0;
     bucketCombo = 0;
     bonusItem = null;
     bonusSpawned = false;
@@ -584,8 +628,9 @@
       loadStage(0, true);
       return;
     }
-    if (typeof saved.twoPlayer === 'boolean') {
-      twoPlayer = saved.twoPlayer;
+    const savedPc = saved.playerCount || (saved.twoPlayer ? 2 : 1);
+    if (savedPc >= 1 && savedPc <= 3) {
+      playerCount = savedPc;
       syncModeUi();
     }
     loadStage(saved.levelIdx, false);
@@ -617,6 +662,13 @@
       player2.dir = { ...saved.player2.dir };
       player2.nextDir = { ...saved.player2.nextDir };
       player2.invulnTimer = 2.0;
+    }
+    if (player3 && saved.player3) {
+      player3.x = saved.player3.x;
+      player3.y = saved.player3.y;
+      player3.dir = { ...saved.player3.dir };
+      player3.nextDir = { ...saved.player3.nextDir };
+      player3.invulnTimer = 2.0;
     }
     waterTimer = saved.waterTimer || 0;
     waterMax = saved.waterMax || levelCfg.waterDuration;
@@ -689,7 +741,8 @@
     const len = Math.hypot(dx, dy) || 1;
     const ux = dx / len;
     const uy = dy / len;
-    if (shooter === player2) splashCooldown2 = cooldown;
+    if (shooter === player3) splashCooldown3 = cooldown;
+    else if (shooter === player2) splashCooldown2 = cooldown;
     else splashCooldown = cooldown;
     const speed = 14.5 * TILE;
     splashes.push({
@@ -704,11 +757,12 @@
     spawnParticles(shooter.x + ux * 14, shooter.y + uy * 14, '#7dd3fc', 7, 85);
   }
 
-  function triggerWaterSplash(forP2 = false) {
+  function triggerWaterSplash(playerIdx = 0) {
     if (mode !== 'playing') return;
-    const shooter = forP2 ? player2 : player;
+    const idx = playerIdx === true ? 1 : (playerIdx === false ? 0 : playerIdx);
+    const shooter = idx === 2 ? player3 : (idx === 1 ? player2 : player);
     if (!shooter) return;
-    const cd = forP2 ? splashCooldown2 : splashCooldown;
+    const cd = idx === 2 ? splashCooldown3 : (idx === 1 ? splashCooldown2 : splashCooldown);
     const hasWater = waterTimer > 0 || (levelCfg.isBoss && bossPhase >= 2);
     if (!hasWater || cd > 0) return;
 
@@ -1423,6 +1477,7 @@
       y: hitP.y,
       victim: hitP,
       isPlayer2: hitP === player2,
+      isPlayer3: hitP === player3,
       bucketType,
       isBoss,
       elapsed: 0,
@@ -1571,6 +1626,7 @@
 
     if (splashCooldown > 0) splashCooldown = Math.max(0, splashCooldown - dt);
     if (splashCooldown2 > 0) splashCooldown2 = Math.max(0, splashCooldown2 - dt);
+    if (splashCooldown3 > 0) splashCooldown3 = Math.max(0, splashCooldown3 - dt);
 
     // Stage 6+ Power-Up timers & spawning
     let puHudDirty = false;
@@ -1729,6 +1785,7 @@
         magnetActive: magnetTimer > 0,
         invuln: p.invulnTimer > 0,
         isInterruptingGuy: Boolean(p.isPlayer2),
+        isWrongGuy: Boolean(p.isPlayer3),
         time: elapsedTime
       });
     }
@@ -1874,6 +1931,7 @@
   // --- INPUT HANDLERS ---
   const heldDirs = [];
   const heldDirs2 = [];
+  const heldDirs3 = [];
   function keyToArrowDir(key) {
     if (key === 'arrowup') return 'up';
     if (key === 'arrowdown') return 'down';
@@ -1888,22 +1946,44 @@
     if (key === 'd') return 'right';
     return null;
   }
+  function keyToIjklDir(key) {
+    if (key === 'i') return 'up';
+    if (key === 'k') return 'down';
+    if (key === 'j') return 'left';
+    if (key === 'l') return 'right';
+    return null;
+  }
 
-  function setDesiredDir(dirKey, forP2 = false) {
+  function setDesiredDir(dirKey, playerIdx = 0) {
     const d = DIRS[dirKey];
-    const target = forP2 ? player2 : player;
+    const idx = playerIdx === true ? 1 : (playerIdx === false ? 0 : playerIdx);
+    const target = idx === 2 ? player3 : (idx === 1 ? player2 : player);
     if (!d || !target) return;
     target.nextDir = { ...d };
   }
 
   function syncModeUi() {
-    btnMode1p.classList.toggle('active', !twoPlayer);
-    btnMode2p.classList.toggle('active', twoPlayer);
-    document.getElementById('title-hero-art').innerHTML = Chompers.Comics.renderTitleHeroSvg(twoPlayer);
+    btnMode1p.classList.toggle('active', playerCount === 1);
+    btnMode2p.classList.toggle('active', playerCount === 2);
+    btnMode3p.classList.toggle('active', playerCount === 3);
+    document.getElementById('title-hero-art').innerHTML = Chompers.Comics.renderTitleHeroSvg(playerCount);
     if (elControlsLegend) {
-      elControlsLegend.innerHTML = twoPlayer
-        ? '<span><strong>P1 (Weird Guy):</strong> Arrows + Space</span><span><strong>P2 (Interrupting Guy):</strong> WASD + E / Shift</span><span><strong>Pause:</strong> P · <strong>Mute:</strong> M</span>'
-        : '<span><strong>Move:</strong> Arrows / WASD / Swipe</span><span><strong>Water Splash:</strong> Space / Splash Button</span><span><strong>Pause:</strong> P · <strong>Mute:</strong> M</span>';
+      if (playerCount === 3) {
+        elControlsLegend.innerHTML =
+          '<span><strong>P1 (Weird Guy):</strong> Arrows + Space</span>' +
+          '<span><strong>P2 (Interrupting Guy):</strong> WASD + E</span>' +
+          '<span><strong>P3 (Wrong Guy):</strong> IJKL + O / U</span>';
+      } else if (playerCount === 2) {
+        elControlsLegend.innerHTML =
+          '<span><strong>P1 (Weird Guy):</strong> Arrows + Space</span>' +
+          '<span><strong>P2 (Interrupting Guy):</strong> WASD + E / Shift</span>' +
+          '<span><strong>Pause:</strong> P · <strong>Mute:</strong> M</span>';
+      } else {
+        elControlsLegend.innerHTML =
+          '<span><strong>Move:</strong> Arrows / WASD / Swipe</span>' +
+          '<span><strong>Water Splash:</strong> Space / Splash Button</span>' +
+          '<span><strong>Pause:</strong> P · <strong>Mute:</strong> M</span>';
+      }
     }
   }
 
@@ -1938,26 +2018,36 @@
 
     const arrowDir = keyToArrowDir(key);
     const wasdDir = keyToWasdDir(key);
+    const ijklDir = keyToIjklDir(key);
 
-    if (twoPlayer) {
+    if (playerCount >= 2) {
       if (arrowDir) {
         e.preventDefault();
         const idx = heldDirs.indexOf(arrowDir);
         if (idx !== -1) heldDirs.splice(idx, 1);
         heldDirs.push(arrowDir);
-        setDesiredDir(arrowDir, false);
+        setDesiredDir(arrowDir, 0);
       } else if (wasdDir) {
         e.preventDefault();
         const idx = heldDirs2.indexOf(wasdDir);
         if (idx !== -1) heldDirs2.splice(idx, 1);
         heldDirs2.push(wasdDir);
-        setDesiredDir(wasdDir, true);
+        setDesiredDir(wasdDir, 1);
+      } else if (playerCount >= 3 && ijklDir) {
+        e.preventDefault();
+        const idx = heldDirs3.indexOf(ijklDir);
+        if (idx !== -1) heldDirs3.splice(idx, 1);
+        heldDirs3.push(ijklDir);
+        setDesiredDir(ijklDir, 2);
       } else if (key === ' ' || key === 'enter') {
         e.preventDefault();
-        triggerWaterSplash(false);
+        triggerWaterSplash(0);
       } else if (key === 'e' || key === 'f' || key === 'shift') {
         e.preventDefault();
-        triggerWaterSplash(true);
+        triggerWaterSplash(1);
+      } else if (playerCount >= 3 && (key === 'o' || key === 'u' || key === 'h')) {
+        e.preventDefault();
+        triggerWaterSplash(2);
       }
     } else {
       const dir = arrowDir || wasdDir;
@@ -1966,10 +2056,10 @@
         const idx = heldDirs.indexOf(dir);
         if (idx !== -1) heldDirs.splice(idx, 1);
         heldDirs.push(dir);
-        setDesiredDir(dir, false);
+        setDesiredDir(dir, 0);
       } else if (key === ' ' || key === 'z') {
         e.preventDefault();
-        triggerWaterSplash(false);
+        triggerWaterSplash(0);
       }
     }
   });
@@ -1978,28 +2068,34 @@
     const key = e.key.toLowerCase();
     const arrowDir = keyToArrowDir(key);
     const wasdDir = keyToWasdDir(key);
-    if (twoPlayer) {
+    const ijklDir = keyToIjklDir(key);
+    if (playerCount >= 2) {
       if (arrowDir) {
         const idx = heldDirs.indexOf(arrowDir);
         if (idx !== -1) heldDirs.splice(idx, 1);
-        if (heldDirs.length > 0) setDesiredDir(heldDirs[heldDirs.length - 1], false);
+        if (heldDirs.length > 0) setDesiredDir(heldDirs[heldDirs.length - 1], 0);
       } else if (wasdDir) {
         const idx = heldDirs2.indexOf(wasdDir);
         if (idx !== -1) heldDirs2.splice(idx, 1);
-        if (heldDirs2.length > 0) setDesiredDir(heldDirs2[heldDirs2.length - 1], true);
+        if (heldDirs2.length > 0) setDesiredDir(heldDirs2[heldDirs2.length - 1], 1);
+      } else if (playerCount >= 3 && ijklDir) {
+        const idx = heldDirs3.indexOf(ijklDir);
+        if (idx !== -1) heldDirs3.splice(idx, 1);
+        if (heldDirs3.length > 0) setDesiredDir(heldDirs3[heldDirs3.length - 1], 2);
       }
     } else {
       const dir = arrowDir || wasdDir;
       if (!dir) return;
       const idx = heldDirs.indexOf(dir);
       if (idx !== -1) heldDirs.splice(idx, 1);
-      if (heldDirs.length > 0) setDesiredDir(heldDirs[heldDirs.length - 1], false);
+      if (heldDirs.length > 0) setDesiredDir(heldDirs[heldDirs.length - 1], 0);
     }
   });
 
   global.addEventListener('blur', () => {
     heldDirs.length = 0;
     heldDirs2.length = 0;
+    heldDirs3.length = 0;
   });
 
   // Swipe controls on canvas frame
@@ -2018,9 +2114,9 @@
     const dy = e.touches[0].clientY - touchStartY;
     if (Math.hypot(dx, dy) > 14) {
       if (Math.abs(dx) > Math.abs(dy)) {
-        setDesiredDir(dx > 0 ? 'right' : 'left', false);
+        setDesiredDir(dx > 0 ? 'right' : 'left', 0);
       } else {
-        setDesiredDir(dy > 0 ? 'down' : 'up', false);
+        setDesiredDir(dy > 0 ? 'down' : 'up', 0);
       }
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
@@ -2033,7 +2129,7 @@
     const handler = (e) => {
       e.preventDefault();
       Chompers.Audio.sfx.unlock();
-      setDesiredDir(dir, false);
+      setDesiredDir(dir, 0);
     };
     btn.addEventListener('pointerdown', handler);
   });
@@ -2041,7 +2137,7 @@
   btnTouchSplash.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     Chompers.Audio.sfx.unlock();
-    triggerWaterSplash(false);
+    triggerWaterSplash(0);
   });
 
   // Auto-show touch controls on touch devices, plus manual HUD toggle
@@ -2055,22 +2151,17 @@
     btnDpadToggle.classList.toggle('active', !elTouchControls.classList.contains('hidden'));
   });
 
-  // 1P / 2P Mode Toggle Buttons
-  btnMode1p.addEventListener('click', () => {
+  // 1P / 2P / 3P Mode Toggle Buttons
+  function setPlayerMode(n) {
     Chompers.Audio.sfx.unlock();
-    twoPlayer = false;
+    playerCount = n;
     saveProgress();
     syncModeUi();
     Chompers.Audio.sfx.comicPop();
-  });
-
-  btnMode2p.addEventListener('click', () => {
-    Chompers.Audio.sfx.unlock();
-    twoPlayer = true;
-    saveProgress();
-    syncModeUi();
-    Chompers.Audio.sfx.comicPop();
-  });
+  }
+  btnMode1p.addEventListener('click', () => setPlayerMode(1));
+  btnMode2p.addEventListener('click', () => setPlayerMode(2));
+  btnMode3p.addEventListener('click', () => setPlayerMode(3));
 
   // Buttons
   btnContinue.addEventListener('click', () => {

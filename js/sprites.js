@@ -35,6 +35,7 @@
       invuln = false,
       toasty = false,
       isInterruptingGuy = false,
+      isWrongGuy = false,
       scale = 1,
       time = 0
     } = opts;
@@ -133,6 +134,29 @@
     ctx.fill();
     ctx.stroke();
 
+    // Canonical Wrong Guy bright cartoon underpants with sky-blue waistband (Volume #17!)
+    if (isWrongGuy) {
+      ctx.save();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-5.8, 5.5);
+      ctx.lineTo(5.8, 5.5);
+      ctx.lineTo(4.4, 11.2);
+      ctx.lineTo(1.3, 9.0);
+      ctx.lineTo(-1.3, 9.0);
+      ctx.lineTo(-4.4, 11.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-5.8, 4.4, 11.6, 2.2);
+      ctx.strokeRect(-5.8, 4.4, 11.6, 2.2);
+      ctx.restore();
+    }
+
     // Stick arms
     ctx.strokeStyle = toasty ? '#78350f' : '#e2e8f0';
     ctx.lineWidth = 2.2;
@@ -177,9 +201,9 @@
     ctx.fill();
     ctx.stroke();
 
-    // Iconic floating V-shaped ANGRY EYEBROWS above forehead (pink highlight for P2 Interrupting Guy!)
+    // Iconic floating V-shaped ANGRY EYEBROWS (yellow P1, pink P2 Interrupting Guy, green P3 Wrong Guy)
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = isInterruptingGuy ? '#f472b6' : '#fde047';
+    ctx.strokeStyle = isWrongGuy ? '#4ade80' : (isInterruptingGuy ? '#f472b6' : '#fde047');
     ctx.lineWidth = 3.2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -587,6 +611,7 @@
       chompPhase: progress * 12,
       toasty: progress > 0.25,
       isInterruptingGuy: Boolean(ko.isPlayer2),
+      isWrongGuy: Boolean(ko.isPlayer3),
       scale: 1,
       time
     });

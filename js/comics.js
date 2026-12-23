@@ -637,37 +637,103 @@
     ]
   };
 
-  function getCutscene(key, isTwoPlayer = false) {
-    const base = CUTSCENES[key];
-    if (!base || !isTwoPlayer) return base;
+  // Canonical Wrong Guy from superbear1859/weird-guy-comics Volume #17 (wearing bright cartoon underpants!)
+  function wrongGuySvg({ x = 480, y = 332, scale = 0.64, rot = 0, mouth = 'open', arms = 'up', waterAura = false }) {
+    const underpantsSvg = `<g transform="translate(0 38)">
+      <path d="M -26 -4 L 26 -4 L 20 22 L 6 12 L -6 12 L -20 22 Z" fill="#FFFFFF" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+      <rect x="-26" y="-8" width="52" height="8" rx="3" fill="#38BDF8" stroke="${INK}" stroke-width="2.6"/>
+    </g>`;
+    const torso = `<path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`;
+    const legs = `<path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
+    const armSvg = arms === 'up'
+      ? `<path d="M -11 12 L -50 -20 M 11 12 L 50 -16" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`
+      : `<path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
+    const eyebrows = `<path d="M -25 -108 L 0 -70 L 25 -108" fill="none" stroke="${INK}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const eyeSvg = `<path d="M -12 -75 L -11 -56 M 12 -75 L 13 -56" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    const mouthSvg = mouth === 'chomp'
+      ? `<ellipse cx="0" cy="-34" rx="22" ry="24" fill="${INK}"/><path d="M -16 -46 L -8 -36 L 0 -46 L 8 -36 L 16 -46" fill="#FFF"/>`
+      : `<ellipse cx="0" cy="-36" rx="12" ry="17" fill="${INK}"/>`;
+    const aura = waterAura
+      ? `<circle cx="0" cy="-10" r="90" fill="#DCFCE7" opacity="0.45" stroke="#22C55E" stroke-width="3" stroke-dasharray="10 6"/>`
+      : '';
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
+      ${aura}${legs}${torso}${underpantsSvg}${armSvg}${head}${eyebrows}${eyeSvg}${mouthSvg}
+    </g>`;
+  }
 
-    const customLines = TWO_P_LINES[key];
+  const THREE_P_LINES = {
+    intro: [
+      ['HI!! I AM THE WRONG GUY!!', '(YES, IN UNDERPANTS!)'],
+      ['WAIT — AM I EVEN', 'IN THE RIGHT GAME?!'],
+      ['3-PLAYER CO-OP!!', 'UNDERPANTS POWER!!']
+    ],
+    victory: [
+      ['WHOA!! WE FROZE HIM', 'INTO OBSIDIAN!!'],
+      ['MY UNDERPANTS SAVED', 'THE DAY!!'],
+      ['BEST 3-PLAYER SQUAD', 'EVER!!']
+    ]
+  };
+
+  function getCutscene(key, players = 1) {
+    const base = CUTSCENES[key];
+    const count = typeof players === 'boolean' ? (players ? 2 : 1) : (players || 1);
+    if (!base || count < 2) return base;
+
+    const custom2 = TWO_P_LINES[key];
+    const custom3 = THREE_P_LINES[key];
     const panels = base.panels.map((svgStr, idx) => {
-      const lines = (customLines && customLines[idx])
-        ? customLines[idx]
+      const lines2 = (custom2 && custom2[idx])
+        ? custom2[idx]
         : (idx === 0
           ? ['WAIT!! INTERRUPTING GUY', 'IS HERE TOO!!']
-          : ['WE GOT THIS!!', '2-PLAYER CO-OP!!']);
-      const cameo = `
+          : ['WE GOT THIS!!', 'CO-OP TIME!!']);
+      let cameo = `
         <g>
           ${interruptingGuySvg({ x: 74, y: 332, scale: 0.64, rot: 5, mouth: 'yell', arms: 'up', waterAura: idx > 0 })}
           ${speechBubble({
             cx: 158, cy: 196, rx: 128, ry: 34, tailX: 88, tailY: 268,
-            spiky: true, fill: '#FCE7F3', fontSize: 13.5, lines
+            spiky: true, fill: '#FCE7F3', fontSize: 13.5, lines: lines2
           })}
         </g>
       `;
+      if (count >= 3) {
+        const lines3 = (custom3 && custom3[idx])
+          ? custom3[idx]
+          : (idx === 0
+            ? ['HI!! WRONG GUY HERE!!', '(IN UNDERPANTS!)']
+            : ['3-PLAYER SQUAD!!', 'LET US CHOMP!!']);
+        cameo += `
+          <g>
+            ${wrongGuySvg({ x: 486, y: 332, scale: 0.62, rot: -4, mouth: 'chomp', arms: 'up', waterAura: idx > 0 })}
+            ${speechBubble({
+              cx: 416, cy: 198, rx: 122, ry: 33, tailX: 472, tailY: 268,
+              spiky: false, fill: '#DCFCE7', fontSize: 13, lines: lines3
+            })}
+          </g>
+        `;
+      }
       return svgStr.replace('</svg>', `${cameo}</svg>`);
     });
 
     return {
-      title: `${base.title} · 2P CO-OP`,
+      title: `${base.title} · ${count}P CO-OP`,
       panels
     };
   }
 
-  function renderTitleHeroSvg(isTwoPlayer = false) {
-    if (isTwoPlayer) {
+  function renderTitleHeroSvg(players = 1) {
+    const count = typeof players === 'boolean' ? (players ? 2 : 1) : (players || 1);
+    if (count >= 3) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 165" width="100%" height="100%">
+        ${lavaBucketSvg({ x: 42, y: 104, scale: 0.54, rot: 8, color: '#EF4444' })}
+        ${weirdGuySvg({ x: 122, y: 106, scale: 0.56, mouth: 'chomp', arms: 'water', waterAura: true })}
+        ${interruptingGuySvg({ x: 194, y: 106, scale: 0.56, mouth: 'yell', arms: 'up', waterAura: true })}
+        ${wrongGuySvg({ x: 266, y: 106, scale: 0.56, mouth: 'chomp', arms: 'up', waterAura: true })}
+        ${chocolateBarSvg(338, 100, 0.72, -10, true)}
+      </svg>`;
+    }
+    if (count === 2) {
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 165" width="100%" height="100%">
         ${lavaBucketSvg({ x: 52, y: 102, scale: 0.62, rot: 8, color: '#EF4444' })}
         ${weirdGuySvg({ x: 146, y: 104, scale: 0.62, mouth: 'chomp', arms: 'water', waterAura: true })}
