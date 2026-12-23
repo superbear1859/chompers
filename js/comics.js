@@ -309,6 +309,91 @@
         `, '#FEF2F2')
       ]
     },
+    bossReheat3: {
+      title: 'WEIRD GUY COMICS · MEGA-REHEATED!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 340, y: 282, scale: 1.56, rot: 4, color: '#EA580C', crown: true })}
+          ${weirdGuySvg({ x: 112, y: 320, scale: 0.78, eyes: 'wide', mouth: 'yell' })}
+          ${speechBubble({
+            cx: 285, cy: 88, rx: 220, ry: 58, tailX: 335, tailY: 172, spiky: true, fill: '#FFEDD5',
+            lines: ['MEGA-REHEAT ACTIVATED!!', '36 HP + 4 ROYAL GUARDS!!'], fontSize: 19
+          })}
+        `, '#FFF7ED'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 300, scale: 1.0, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 220, ry: 58, tailX: 265, tailY: 195, fill: '#E0F2FE',
+            lines: ['HOW MANY TIMES CAN YOU REHEAT?!', 'SPLASH TIME AGAIN!!'], fontSize: 18
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    bossReheat4: {
+      title: 'WEIRD GUY COMICS · HYPER-REHEAT FINALE!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 340, y: 278, scale: 1.62, rot: -5, color: '#B91C1C', crown: true })}
+          ${lavaBucketSvg({ x: 472, y: 335, scale: 0.72, rot: 10, color: '#F97316' })}
+          ${weirdGuySvg({ x: 108, y: 320, scale: 0.75, eyes: 'wide', mouth: 'chomp' })}
+          ${speechBubble({
+            cx: 285, cy: 88, rx: 226, ry: 58, tailX: 335, tailY: 170, spiky: true, fill: '#FEE2E2',
+            lines: ['HYPER-REHEAT!! STAGE 25 FINALE!!', '45 HP + 5 ELITE GUARDS!!'], fontSize: 18
+          })}
+        `, '#FEF2F2'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 260, y: 300, scale: 1.04, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 222, ry: 58, tailX: 265, tailY: 195, spiky: true, fill: '#FEF9C3',
+            lines: ['THIS ENDS RIGHT NOW!!', 'MY CHOMPERS ARE READY!!'], fontSize: 19
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    bossObsidian3: {
+      title: 'WEIRD GUY COMICS · OBSIDIAN #3!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 300, scale: 1.4, color: '#1E1B4B', crown: true, obsidian: true })}
+          ${weirdGuySvg({ x: 145, y: 305, scale: 0.92, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 340, cy: 94, rx: 205, ry: 56, tailX: 365, tailY: 200, fill: '#F1F5F9',
+            lines: ['THREE TIMES SOLID OBSIDIAN?!', 'IMPOSSIBLE!!'], fontSize: 19
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 340, y: 300, scale: 1.44, color: '#EA580C', crown: true, obsidian: true })}
+          <path d="M 315 280 L 340 310 L 368 282 L 355 328" fill="none" stroke="#F97316" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          ${weirdGuySvg({ x: 135, y: 308, scale: 0.88, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 295, cy: 92, rx: 222, ry: 58, tailX: 340, tailY: 200, spiky: true, fill: '#FFEDD5',
+            lines: ['MEGA-REHEATING FOR STAGE 20!!', "YOU WON'T BEAT CHAPTER 4!!"], fontSize: 18
+          })}
+        `, '#FFF7ED')
+      ]
+    },
+    bossObsidian4: {
+      title: 'WEIRD GUY COMICS · OBSIDIAN #4!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 300, scale: 1.42, color: '#1E1B4B', crown: true, obsidian: true })}
+          ${weirdGuySvg({ x: 145, y: 305, scale: 0.92, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 340, cy: 94, rx: 205, ry: 56, tailX: 365, tailY: 200, fill: '#F1F5F9',
+            lines: ['FROZEN INTO OBSIDIAN AGAIN?!', 'MY MEGA-REHEAT FAILED!!'], fontSize: 18
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 340, y: 300, scale: 1.46, color: '#B91C1C', crown: true, obsidian: true })}
+          <path d="M 312 278 L 340 312 L 370 280 L 355 330" fill="none" stroke="#EF4444" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          ${weirdGuySvg({ x: 135, y: 308, scale: 0.88, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 295, cy: 92, rx: 224, ry: 58, tailX: 340, tailY: 200, spiky: true, fill: '#FEE2E2',
+            lines: ['HYPER-REHEATING FOR STAGE 25!!', 'THE FINAL CHAPTER BEGINS!!'], fontSize: 18
+          })}
+        `, '#FEF2F2')
+      ]
+    },
     victory: {
       title: 'WEIRD GUY COMICS · VICTORY!!',
       panels: [

@@ -1038,7 +1038,8 @@
       { c: 1, r: 1 },
       { c: 19, r: 1 },
       { c: 1, r: 19 },
-      { c: 19, r: 19 }
+      { c: 19, r: 19 },
+      { c: 10, r: 1 }
     ];
     // Sort spawn corners farthest from Weird Guy so guards never spawn on top of him
     corners.sort((a, b) => {
@@ -1362,7 +1363,7 @@
             lives = STARTING_LIVES;
           }
           if (wasBoss) {
-            const obsidianKey = prevStageId === 5 ? 'bossObsidian1' : 'bossObsidian2';
+            const obsidianKey = levelCfg.obsidianCutscene || 'bossObsidian1';
             startCutscene(obsidianKey, () => loadStage(nextIdx, false));
           } else if (Chompers.LEVELS[nextIdx].isBoss) {
             startCutscene(Chompers.LEVELS[nextIdx].bossCutscene || 'boss', () => loadStage(nextIdx, false));
