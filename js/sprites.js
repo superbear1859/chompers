@@ -134,26 +134,41 @@
     ctx.fill();
     ctx.stroke();
 
-    // Canonical Wrong Guy bright cartoon underpants with sky-blue waistband (Volume #17!)
+    // Canonical Wrong Guy bright cartoon underpants with bold sky-blue waistband (Volume #17!)
     if (isWrongGuy) {
       ctx.save();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 7;
+      ctx.fillStyle = '#e0f2fe';
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 2.0;
+      ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(-5.8, 5.5);
-      ctx.lineTo(5.8, 5.5);
-      ctx.lineTo(4.4, 11.2);
-      ctx.lineTo(1.3, 9.0);
-      ctx.lineTo(-1.3, 9.0);
-      ctx.lineTo(-4.4, 11.2);
+      ctx.moveTo(-8.0, 5.2);
+      ctx.lineTo(8.0, 5.2);
+      ctx.lineTo(6.0, 12.6);
+      ctx.lineTo(1.8, 9.6);
+      ctx.lineTo(-1.8, 9.6);
+      ctx.lineTo(-6.0, 12.6);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      // Classic brief seam lines
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-2.5, 6.2); ctx.lineTo(-1.6, 9.4);
+      ctx.moveTo(2.5, 6.2); ctx.lineTo(1.6, 9.4);
+      ctx.stroke();
+
+      // Thick bright sky-blue elastic waistband
       ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(-5.8, 4.4, 11.6, 2.2);
-      ctx.strokeRect(-5.8, 4.4, 11.6, 2.2);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(-8.2, 3.6, 16.4, 3.2);
+      ctx.strokeRect(-8.2, 3.6, 16.4, 3.2);
       ctx.restore();
     }
 

@@ -639,9 +639,10 @@
 
   // Canonical Wrong Guy from superbear1859/weird-guy-comics Volume #17 (wearing bright cartoon underpants!)
   function wrongGuySvg({ x = 480, y = 332, scale = 0.64, rot = 0, mouth = 'open', arms = 'up', waterAura = false }) {
-    const underpantsSvg = `<g transform="translate(0 38)">
-      <path d="M -26 -4 L 26 -4 L 20 22 L 6 12 L -6 12 L -20 22 Z" fill="#FFFFFF" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
-      <rect x="-26" y="-8" width="52" height="8" rx="3" fill="#38BDF8" stroke="${INK}" stroke-width="2.6"/>
+    const underpantsSvg = `<g transform="translate(0 38) scale(1.18)">
+      <path d="M -28 -4 L 28 -4 L 22 25 L 7 14 L -7 14 L -22 25 Z" fill="#E0F2FE" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M -9 0 Q -6 8 -7 14 M 9 0 Q 6 8 7 14" fill="none" stroke="#0284C7" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="-29" y="-10" width="58" height="11" rx="3.5" fill="#38BDF8" stroke="${INK}" stroke-width="3"/>
     </g>`;
     const torso = `<path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`;
     const legs = `<path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
