@@ -531,7 +531,7 @@
       ctx.fillStyle = '#1e1b24';
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 4;
-      const text = 'MY CHOMPERS!!';
+      const text = 'HOT!!';
       ctx.strokeText(text, px, py - 34 - progress * 8);
       ctx.fillStyle = '#ff4500';
       ctx.fillText(text, px, py - 34 - progress * 8);
