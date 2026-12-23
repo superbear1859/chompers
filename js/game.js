@@ -278,7 +278,7 @@
       elWaterFill.style.width = `${pct}%`;
       const isLow = !(levelCfg.isBoss && bossPhase === 2) && waterTimer < 2.2;
       elWaterFill.classList.toggle('low', isLow);
-      elWaterHint.textContent = (levelCfg.isBoss && bossPhase === 2) ? 'MAX WATER · BLAST HIM!' : 'SPACE / SPLASH!';
+      elWaterHint.textContent = (levelCfg.isBoss && bossPhase === 2) ? 'MAX WATER · AUTO-BLAST!' : 'AUTO-SPLASH ACTIVE!';
       btnTouchSplash.classList.remove('inactive');
     } else {
       elWaterWrap.classList.add('hidden');
@@ -512,24 +512,72 @@
     saveRunState();
   }
 
-  // --- WATER SPLASH ACTION ---
+  // --- WATER SPLASH ACTION (AUTO-AIM + MANUAL) ---
+  function hasLineOfSight(x1, y1, x2, y2) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.max(1, Math.ceil(dist / 10));
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const sx = x1 + (x2 - x1) * t;
+      const sy = y1 + (y2 - y1) * t;
+      const tile = posToTile(sx, sy);
+      if (isWall(tile.c, tile.r, true)) return false;
+    }
+    return true;
+  }
+
+  function findWaterTarget() {
+    if (!player) return null;
+    if (levelCfg.isBoss && boss && bossPhase === 2 && boss.state !== 'cooled') {
+      const dist = Math.hypot(boss.x - player.x, boss.y - player.y);
+      if (dist <= TILE * 12 && hasLineOfSight(player.x, player.y, boss.x, boss.y)) {
+        return { x: boss.x, y: boss.y };
+      }
+      return null;
+    }
+
+    let best = null;
+    let bestDist = TILE * 8;
+    for (const b of buckets) {
+      if (b.state !== 'frightened' && b.state !== 'chase') continue;
+      const d = Math.hypot(b.x - player.x, b.y - player.y);
+      if (d < bestDist && hasLineOfSight(player.x, player.y, b.x, b.y)) {
+        bestDist = d;
+        best = { x: b.x, y: b.y };
+      }
+    }
+    return best;
+  }
+
+  function fireWaterSplashAt(dx, dy, cooldown = 0.32) {
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    splashCooldown = cooldown;
+    const speed = 14.5 * TILE;
+    splashes.push({
+      x: player.x + ux * 12,
+      y: player.y + uy * 12,
+      vx: ux * speed,
+      vy: uy * speed,
+      life: 0.72,
+      radius: 16
+    });
+    Chompers.Audio.sfx.waterSplash();
+    spawnParticles(player.x + ux * 14, player.y + uy * 14, '#7dd3fc', 7, 85);
+  }
+
   function triggerWaterSplash() {
     if (mode !== 'playing') return;
     const hasWater = waterTimer > 0 || (levelCfg.isBoss && bossPhase === 2);
     if (!hasWater || splashCooldown > 0) return;
 
-    splashCooldown = 0.24;
-    const speed = 14.5 * TILE;
-    splashes.push({
-      x: player.x + player.dir.x * 12,
-      y: player.y + player.dir.y * 12,
-      vx: player.dir.x * speed,
-      vy: player.dir.y * speed,
-      life: 0.45,
-      radius: 16
-    });
-    Chompers.Audio.sfx.waterSplash();
-    spawnParticles(player.x + player.dir.x * 14, player.y + player.dir.y * 14, '#7dd3fc', 7, 85);
+    const target = findWaterTarget();
+    if (target) {
+      fireWaterSplashAt(target.x - player.x, target.y - player.y, 0.24);
+    } else {
+      fireWaterSplashAt(player.dir.x, player.dir.y, 0.24);
+    }
   }
 
   // --- MOVEMENT & AI ---
@@ -1151,6 +1199,15 @@
 
     updatePlayer(dt);
     if (mode !== 'playing') return;
+
+    // Auto-shoot water at nearest target in sight while Water Power is active
+    const hasWaterPower = waterTimer > 0 || (levelCfg.isBoss && bossPhase === 2);
+    if (hasWaterPower && splashCooldown <= 0) {
+      const target = findWaterTarget();
+      if (target) {
+        fireWaterSplashAt(target.x - player.x, target.y - player.y, 0.38);
+      }
+    }
 
     if (levelCfg.isBoss) {
       updateBoss(dt);
