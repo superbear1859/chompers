@@ -85,7 +85,8 @@
   let mode = 'title'; // 'title' | 'cutscene' | 'ready' | 'playing' | 'knockout' | 'paused' | 'stageclear' | 'gameover'
   let currentLevelIdx = 0;
   let score = 0;
-  let lives = 3;
+  const STARTING_LIVES = 5;
+  let lives = STARTING_LIVES;
   let totalChocos = 0;
   let chocosLeft = 0;
   let grid = [];
@@ -285,7 +286,7 @@
     levelCfg = Chompers.LEVELS[idx];
     if (resetScoreAndLives) {
       score = 0;
-      lives = 3;
+      lives = STARTING_LIVES;
     }
 
     grid = levelCfg.map.map((row) => row.split(''));
@@ -1356,7 +1357,7 @@
   document.getElementById('btn-quit-title').addEventListener('click', () => showTitleScreen());
 
   document.getElementById('btn-retry-stage').addEventListener('click', () => {
-    lives = 3;
+    lives = STARTING_LIVES;
     loadStage(currentLevelIdx, false);
   });
   document.getElementById('btn-go-title').addEventListener('click', () => showTitleScreen());
