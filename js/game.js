@@ -278,7 +278,7 @@
       elWaterFill.style.width = `${pct}%`;
       const isLow = !(levelCfg.isBoss && bossPhase === 2) && waterTimer < 2.2;
       elWaterFill.classList.toggle('low', isLow);
-      elWaterHint.textContent = (levelCfg.isBoss && bossPhase === 2) ? 'MAX WATER · AUTO-BLAST!' : 'AUTO-SPLASH ACTIVE!';
+      elWaterHint.textContent = (levelCfg.isBoss && bossPhase === 2) ? 'MAX WATER · SPACE TO BLAST!' : 'SPACE / SPLASH!';
       btnTouchSplash.classList.remove('inactive');
     } else {
       elWaterWrap.classList.add('hidden');
@@ -1199,15 +1199,6 @@
 
     updatePlayer(dt);
     if (mode !== 'playing') return;
-
-    // Auto-shoot water at nearest target in sight while Water Power is active
-    const hasWaterPower = waterTimer > 0 || (levelCfg.isBoss && bossPhase === 2);
-    if (hasWaterPower && splashCooldown <= 0) {
-      const target = findWaterTarget();
-      if (target) {
-        fireWaterSplashAt(target.x - player.x, target.y - player.y, 0.38);
-      }
-    }
 
     if (levelCfg.isBoss) {
       updateBoss(dt);
