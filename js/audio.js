@@ -215,6 +215,18 @@
 
     comicPop() {
       playTone(420, 0.06, { type: 'triangle', gain: 0.12, freqEnd: 680 });
+    },
+
+    powerup() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, i) => {
+        playTone(f, 0.085, { type: 'triangle', gain: 0.14, delay: i * 0.05 });
+      });
+    },
+
+    shieldBreak() {
+      playTone(680, 0.12, { type: 'sine', gain: 0.16, freqEnd: 240 });
+      playNoise(0.16, { gain: 0.15, filterType: 'bandpass', freqStart: 1900, freqEnd: 600 });
     }
   };
 

@@ -29,6 +29,9 @@
       chompPhase = 0,
       waterActive = false,
       waterFlashing = false,
+      hasShield = false,
+      speedActive = false,
+      magnetActive = false,
       invuln = false,
       toasty = false,
       scale = 1,
@@ -42,6 +45,46 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
+
+    // Choco Magnet pulsing pink ring
+    if (magnetActive) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 21 + Math.sin(time * 10) * 2.5, 0, Math.PI * 2);
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#f472b6';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Turbo Speed golden glow ring
+    if (speedActive) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 18.5, 0, Math.PI * 2);
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#fde047';
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Bubble Shield neon green dome
+    if (hasShield) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, 19.5 + Math.sin(time * 8) * 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.16)';
+      ctx.fill();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#4ade80';
+      ctx.shadowColor = '#22c55e';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Water Power glowing aura
     if (waterActive) {
@@ -715,6 +758,39 @@
     ctx.restore();
   }
 
+  // --- POWER-UPS (Starting Stage 6: Speed, Shield, Magnet) ---
+  function drawPowerUp(ctx, x, y, type, time) {
+    const bob = Math.sin(time * 6.5) * 2.5;
+    const pulse = 1 + Math.sin(time * 9) * 0.1;
+    const colors = {
+      speed: { ring: '#fde047', bg: '#713f12', glow: '#facc15', icon: '⚡' },
+      shield: { ring: '#4ade80', bg: '#064e3b', glow: '#22c55e', icon: '🛡️' },
+      magnet: { ring: '#f472b6', bg: '#500724', glow: '#ec4899', icon: '🧲' }
+    };
+    const cfg = colors[type] || colors.speed;
+
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.scale(pulse, pulse);
+    ctx.shadowColor = cfg.glow;
+    ctx.shadowBlur = 14;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+    ctx.fillStyle = cfg.bg;
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = cfg.ring;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(cfg.icon, 0, 1);
+    ctx.restore();
+  }
+
   Chompers.Sprites = {
     drawWeirdGuy,
     drawLavaBucket,
@@ -722,6 +798,7 @@
     drawChocolate,
     drawBigChocolate,
     drawBonusTreat,
+    drawPowerUp,
     drawWaterSplash,
     drawLavaDrop,
     drawLavaPuddle

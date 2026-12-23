@@ -228,6 +228,27 @@ html, body {
   white-space: nowrap;
 }
 
+.powerup-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pu-badge {
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  background: rgba(15, 23, 42, 0.85);
+  white-space: nowrap;
+}
+
+.pu-badge.speed { color: #fde047; box-shadow: 0 0 8px rgba(253, 224, 71, 0.45); }
+.pu-badge.shield { color: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.45); }
+.pu-badge.magnet { color: #f472b6; box-shadow: 0 0 8px rgba(244, 114, 182, 0.45); }
+
 .choco-counter {
   font-size: 0.82rem;
   color: #fde68a;

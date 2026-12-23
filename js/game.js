@@ -177,6 +177,12 @@
 
   let bonusItem = null;
   let bonusSpawned = false;
+  let powerUpItem = null;
+  let powerUpSpawnTimer = 0;
+  let speedTimer = 0;
+  let magnetTimer = 0;
+  let hasShield = false;
+  const elPowerupBadges = document.getElementById('powerup-badges');
 
   let splashes = [];
   let lavaDrops = [];
@@ -312,6 +318,15 @@
       elChocoWrap.classList.remove('hidden');
     }
 
+    // Active Power-Up badges (Stage 6+)
+    if (elPowerupBadges) {
+      const pills = [];
+      if (hasShield) pills.push('<span class="pu-badge shield">🛡️ SHIELD</span>');
+      if (speedTimer > 0) pills.push(`<span class="pu-badge speed">⚡ SPEED ${Math.ceil(speedTimer)}s</span>`);
+      if (magnetTimer > 0) pills.push(`<span class="pu-badge magnet">🧲 MAGNET ${Math.ceil(magnetTimer)}s</span>`);
+      elPowerupBadges.innerHTML = pills.join('');
+    }
+
     // Canvas border glow matches stage neon color
     canvasFrame.style.borderColor = levelCfg.wallColor;
     canvasFrame.style.boxShadow = `0 0 28px ${levelCfg.wallColor}55, inset 0 0 24px ${levelCfg.wallColor}22`;
@@ -421,6 +436,11 @@
     bucketCombo = 0;
     bonusItem = null;
     bonusSpawned = false;
+    powerUpItem = null;
+    powerUpSpawnTimer = levelCfg.id >= 6 ? 5.5 : 0;
+    speedTimer = 0;
+    magnetTimer = 0;
+    hasShield = false;
     splashes = [];
     lavaDrops = [];
     lavaPuddles = [];
@@ -607,13 +627,37 @@
     }
   }
 
+  // --- POWER-UPS (STAGE 6+) ---
+  function spawnPowerUp() {
+    if (levelCfg.id < 6 || !player) return;
+    const candidates = [];
+    for (let r = 1; r < ROWS - 1; r++) {
+      for (let c = 1; c < COLS - 1; c++) {
+        const ch = grid[r][c];
+        if (ch === '#' || ch === '-' || ch === 'B') continue;
+        const pos = tileCenter(c, r);
+        if (Math.hypot(pos.x - player.x, pos.y - player.y) > TILE * 4) {
+          candidates.push(pos);
+        }
+      }
+    }
+    if (!candidates.length) return;
+    const spot = candidates[Math.floor(Math.random() * candidates.length)];
+    const pool = ['speed'];
+    if (!hasShield) pool.push('shield');
+    if (chocosLeft > 0) pool.push('magnet');
+    const type = pool[Math.floor(Math.random() * pool.length)];
+    powerUpItem = { x: spot.x, y: spot.y, type, life: 13 };
+    spawnParticles(spot.x, spot.y, '#fde047', 10, 80);
+  }
+
   // --- MOVEMENT & AI ---
   function updatePlayer(dt) {
     if (player.invulnTimer > 0) {
       player.invulnTimer = Math.max(0, player.invulnTimer - dt);
     }
 
-    let remaining = player.speed * dt;
+    let remaining = player.speed * (speedTimer > 0 ? 1.32 : 1) * dt;
     const tile = posToTile(player.x, player.y);
     const center = tileCenter(tile.c, tile.r);
 
@@ -698,6 +742,29 @@
       }
     }
 
+    // Choco Magnet pulls nearby regular chocolates within 2 tiles!
+    if (magnetTimer > 0 && chocosLeft > 0) {
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const mr = cur.r + dr;
+          const mc = cur.c + dc;
+          if (mr < 0 || mr >= ROWS || mc < 0 || mc >= COLS) continue;
+          if (grid[mr][mc] === '.') {
+            const mp = tileCenter(mc, mr);
+            if (Math.hypot(player.x - mp.x, player.y - mp.y) <= TILE * 2.3) {
+              grid[mr][mc] = ' ';
+              chocosLeft--;
+              addScore(10);
+              Chompers.Audio.sfx.chomp();
+              spawnParticles(mp.x, mp.y, '#f472b6', 5, 75);
+              saveRunState();
+              checkChocoMilestones();
+            }
+          }
+        }
+      }
+    }
+
     // Collect bonus treat
     if (bonusItem) {
       bonusItem.life -= dt;
@@ -708,6 +775,35 @@
         bonusItem = null;
       } else if (bonusItem.life <= 0) {
         bonusItem = null;
+      }
+    }
+
+    // Collect Stage 6+ Power-Up
+    if (powerUpItem) {
+      powerUpItem.life -= dt;
+      if (Math.hypot(player.x - powerUpItem.x, player.y - powerUpItem.y) < 20) {
+        const pu = powerUpItem;
+        powerUpItem = null;
+        powerUpSpawnTimer = 14;
+        Chompers.Audio.sfx.powerup();
+        addScore(150);
+        if (pu.type === 'speed') {
+          speedTimer = 8.0;
+          floatTexts.push({ x: pu.x, y: pu.y, text: '⚡ TURBO SPEED!', color: '#fde047', life: 1.1, maxLife: 1.1 });
+          spawnParticles(pu.x, pu.y, '#fde047', 16, 120);
+        } else if (pu.type === 'shield') {
+          hasShield = true;
+          floatTexts.push({ x: pu.x, y: pu.y, text: '🛡️ BUBBLE SHIELD!', color: '#4ade80', life: 1.1, maxLife: 1.1 });
+          spawnParticles(pu.x, pu.y, '#4ade80', 16, 120);
+        } else {
+          magnetTimer = 9.0;
+          floatTexts.push({ x: pu.x, y: pu.y, text: '🧲 CHOCO MAGNET!', color: '#f472b6', life: 1.1, maxLife: 1.1 });
+          spawnParticles(pu.x, pu.y, '#f472b6', 16, 120);
+        }
+        syncHud();
+      } else if (powerUpItem.life <= 0) {
+        powerUpItem = null;
+        powerUpSpawnTimer = 12;
       }
     }
   }
@@ -1129,6 +1225,15 @@
 
   // --- KNOCK-OUT (LAVA POUR!) & STAGE CLEAR ---
   function triggerKnockout(bucketType, isBoss) {
+    if (hasShield) {
+      hasShield = false;
+      player.invulnTimer = 2.0;
+      Chompers.Audio.sfx.shieldBreak();
+      spawnParticles(player.x, player.y, '#4ade80', 20, 140);
+      floatTexts.push({ x: player.x, y: player.y - 12, text: '🛡️ SHIELD BLOCKED!', color: '#4ade80', life: 1.1, maxLife: 1.1 });
+      syncHud();
+      return;
+    }
     mode = 'knockout';
     knockoutAnim = {
       x: player.x,
@@ -1282,6 +1387,27 @@
 
     if (splashCooldown > 0) splashCooldown = Math.max(0, splashCooldown - dt);
 
+    // Stage 6+ Power-Up timers & spawning
+    let puHudDirty = false;
+    if (speedTimer > 0) {
+      const prev = Math.ceil(speedTimer);
+      speedTimer = Math.max(0, speedTimer - dt);
+      if (Math.ceil(speedTimer) !== prev) puHudDirty = true;
+    }
+    if (magnetTimer > 0) {
+      const prev = Math.ceil(magnetTimer);
+      magnetTimer = Math.max(0, magnetTimer - dt);
+      if (Math.ceil(magnetTimer) !== prev) puHudDirty = true;
+    }
+    if (puHudDirty) syncHud();
+
+    if (levelCfg.id >= 6 && !powerUpItem) {
+      powerUpSpawnTimer -= dt;
+      if (powerUpSpawnTimer <= 0) {
+        spawnPowerUp();
+      }
+    }
+
     // Water power countdown (non-boss or boss phase 1)
     if (waterTimer > 0 && !(levelCfg.isBoss && bossPhase >= 2)) {
       waterTimer -= dt;
@@ -1376,6 +1502,11 @@
       Chompers.Sprites.drawBonusTreat(ctx, bonusItem.x, bonusItem.y, bonusItem.type, elapsedTime);
     }
 
+    // Stage 6+ Power-Up orb
+    if (powerUpItem) {
+      Chompers.Sprites.drawPowerUp(ctx, powerUpItem.x, powerUpItem.y, powerUpItem.type, elapsedTime);
+    }
+
     // Lava puddles
     for (const p of lavaPuddles) {
       Chompers.Sprites.drawLavaPuddle(ctx, p, elapsedTime);
@@ -1402,6 +1533,9 @@
         chompPhase: player.chompPhase,
         waterActive,
         waterFlashing,
+        hasShield,
+        speedActive: speedTimer > 0,
+        magnetActive: magnetTimer > 0,
         invuln: player.invulnTimer > 0,
         time: elapsedTime
       });
