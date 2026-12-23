@@ -1250,12 +1250,16 @@
         hideBanner();
         if (currentLevelIdx < Chompers.LEVELS.length - 1) {
           const wasBoss = levelCfg.isBoss;
+          const prevStageId = levelCfg.id;
           const nextIdx = currentLevelIdx + 1;
           // Restore 4 lives when starting a new chapter after beating a boss + guards
           if (wasBoss && !Chompers.LEVELS[nextIdx].isBoss) {
             lives = STARTING_LIVES;
           }
-          if (Chompers.LEVELS[nextIdx].isBoss) {
+          if (wasBoss) {
+            const obsidianKey = prevStageId === 5 ? 'bossObsidian1' : 'bossObsidian2';
+            startCutscene(obsidianKey, () => loadStage(nextIdx, false));
+          } else if (Chompers.LEVELS[nextIdx].isBoss) {
             startCutscene(Chompers.LEVELS[nextIdx].bossCutscene || 'boss', () => loadStage(nextIdx, false));
           } else {
             loadStage(nextIdx, false);
