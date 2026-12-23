@@ -1372,10 +1372,8 @@
           const wasBoss = levelCfg.isBoss;
           const prevStageId = levelCfg.id;
           const nextIdx = currentLevelIdx + 1;
-          // Restore 4 lives when starting a new chapter after beating a boss + guards
-          if (wasBoss && !Chompers.LEVELS[nextIdx].isBoss) {
-            lives = STARTING_LIVES;
-          }
+          // Reset lives/hearts to full after completing any level (4 normal, 3 boss)
+          lives = maxLivesFor(Chompers.LEVELS[nextIdx]);
           if (wasBoss) {
             const obsidianKey = levelCfg.obsidianCutscene || 'bossObsidian1';
             startCutscene(obsidianKey, () => loadStage(nextIdx, false));
