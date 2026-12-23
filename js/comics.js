@@ -102,12 +102,18 @@
     </g>`;
   }
 
-  function lavaBucketSvg({ x = 380, y = 260, scale = 1, rot = 0, color = '#F97316', crown = false, obsidian = false }) {
-    const bodyFill = obsidian ? '#475569' : '#94A3B8';
+  function lavaBucketSvg({ x = 380, y = 260, scale = 1, rot = 0, color = '#F97316', crown = false, emperor = false, obsidian = false }) {
+    const bodyFill = obsidian ? '#475569' : (emperor ? '#312E81' : '#94A3B8');
     const topFill = obsidian ? '#1E1B4B' : color;
-    const crownSvg = crown
-      ? `<path d="M -30 -50 L -36 -82 L -12 -64 L 0 -88 L 12 -64 L 36 -82 L 30 -50 Z" fill="#FBBF24" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>`
+    const capeSvg = emperor
+      ? `<path d="M -42 -24 L -70 58 Q 0 74 70 58 L 42 -24 Z" fill="#7E22CE" stroke="#FBBF24" stroke-width="4" stroke-linejoin="round"/>`
       : '';
+    const crownSvg = emperor
+      ? `<path d="M -38 -48 L -46 -92 L -20 -68 L 0 -102 L 20 -68 L 46 -92 L 38 -48 Z" fill="#FBBF24" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+         <circle cx="0" cy="-64" r="9" fill="#EF4444" stroke="${INK}" stroke-width="2.6"/>`
+      : (crown
+        ? `<path d="M -30 -50 L -36 -82 L -12 -64 L 0 -88 L 12 -64 L 36 -82 L 30 -50 Z" fill="#FBBF24" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>`
+        : '');
     const faceSvg = obsidian
       ? `<path d="M -22 -4 L -8 10 M -8 -4 L -22 10 M 8 -4 L 22 10 M 22 -4 L 8 10" stroke="#E2E8F0" stroke-width="3.6" stroke-linecap="round"/>
          <path d="M -16 26 Q 0 18 16 26" fill="none" stroke="#E2E8F0" stroke-width="3.2" stroke-linecap="round"/>`
@@ -121,6 +127,7 @@
          <circle cx="26" cy="-18" r="6" fill="${color}" stroke="${INK}" stroke-width="2.4"/>`;
 
     return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
+      ${capeSvg}
       <path d="M -44 -32 A 44 34 0 0 1 44 -32" fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
       <path d="M -46 -32 L 46 -32 L 36 48 L -36 48 Z" fill="${bodyFill}" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
       <ellipse cx="0" cy="-32" rx="46" ry="16" fill="${topFill}" stroke="${INK}" stroke-width="3.6"/>
@@ -392,6 +399,49 @@
             lines: ['HYPER-REHEATING FOR STAGE 25!!', 'THE FINAL CHAPTER BEGINS!!'], fontSize: 18
           })}
         `, '#FEF2F2')
+      ]
+    },
+    bossObsidian5: {
+      title: 'WEIRD GUY COMICS · SUMMON THE EMPEROR!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 300, scale: 1.42, color: '#1E1B4B', crown: true, obsidian: true })}
+          ${weirdGuySvg({ x: 145, y: 305, scale: 0.92, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 340, cy: 94, rx: 208, ry: 56, tailX: 365, tailY: 200, fill: '#F1F5F9',
+            lines: ['NOOO!! EVEN MY HYPER-REHEAT', 'TURNED INTO SOLID OBSIDIAN!!'], fontSize: 18
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 350, y: 295, scale: 1.5, rot: -4, color: '#DC2626', emperor: true })}
+          ${weirdGuySvg({ x: 112, y: 318, scale: 0.78, eyes: 'wide', mouth: 'yell', arms: 'up' })}
+          ${speechBubble({
+            cx: 295, cy: 90, rx: 224, ry: 58, tailX: 350, tailY: 180, spiky: true, fill: '#F3E8FF',
+            lines: ['STEP ASIDE, KING!!', 'THE LAVA BUCKET EMPEROR AWAKENS!!'], fontSize: 18
+          })}
+        `, '#FAF5FF')
+      ]
+    },
+    emperorIntro: {
+      title: 'WEIRD GUY COMICS · THE EMPEROR!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 355, y: 290, scale: 1.58, rot: -4, color: '#EF4444', emperor: true })}
+          <circle cx="215" cy="255" r="20" fill="#F97316" stroke="#E879F9" stroke-width="4"/>
+          <circle cx="215" cy="255" r="10" fill="#FEF08A"/>
+          ${weirdGuySvg({ x: 108, y: 320, scale: 0.76, eyes: 'wide', mouth: 'yell' })}
+          ${speechBubble({
+            cx: 285, cy: 86, rx: 228, ry: 58, tailX: 350, tailY: 170, spiky: true, fill: '#FEE2E2',
+            lines: ['I AM THE LAVA BUCKET EMPEROR!!', 'MY FIREBALLS GO THROUGH WALLS!!'], fontSize: 18
+          })}
+        `, '#FEF2F2'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 300, scale: 1.04, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 225, ry: 58, tailX: 265, tailY: 195, spiky: true, fill: '#FEF9C3',
+            lines: ['WALL-PIERCING FIREBALLS?!', 'MY CHOMPERS ARE READY FOR YOU!!'], fontSize: 18
+          })}
+        `, '#F0F9FF')
       ]
     },
     victory: {

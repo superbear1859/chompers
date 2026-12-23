@@ -261,6 +261,7 @@
       scale = 1,
       tilt = 0,
       isBoss = false,
+      isEmperor = false,
       bossHpRatio = 1
     } = opts;
 
@@ -275,6 +276,24 @@
 
     const isFlashWhite = state === 'frightened' && flashing && Math.floor(time * 10) % 2 === 0;
     const isCooled = state === 'cooled';
+
+    // Emperor flowing royal cape behind bucket
+    if (isEmperor) {
+      const flutter = Math.sin(time * 10) * 2.2;
+      ctx.save();
+      ctx.fillStyle = isCooled ? '#312e81' : '#7e22ce';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-10, -4);
+      ctx.lineTo(-16 - flutter * 0.4, 13);
+      ctx.quadraticCurveTo(0, 16 + flutter * 0.3, 16 + flutter * 0.4, 13);
+      ctx.lineTo(10, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Bucket glow
     if (isCooled) {
@@ -373,25 +392,41 @@
       ctx.fill();
     }
 
-    // Boss Golden Crown!
+    // Boss Golden Crown (or tall Imperial Ruby Crown for Emperor!)
     if (isBoss) {
       ctx.save();
-      ctx.shadowColor = '#fbbf24';
-      ctx.shadowBlur = 8;
+      ctx.shadowColor = isEmperor ? '#f43f5e' : '#fbbf24';
+      ctx.shadowBlur = isEmperor ? 12 : 8;
       ctx.fillStyle = '#fbbf24';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(-7, -11);
-      ctx.lineTo(-8.5, -18);
-      ctx.lineTo(-3, -14.5);
-      ctx.lineTo(0, -20);
-      ctx.lineTo(3, -14.5);
-      ctx.lineTo(8.5, -18);
-      ctx.lineTo(7, -11);
+      if (isEmperor) {
+        ctx.moveTo(-9.5, -11);
+        ctx.lineTo(-11.5, -21);
+        ctx.lineTo(-5, -15.5);
+        ctx.lineTo(0, -24);
+        ctx.lineTo(5, -15.5);
+        ctx.lineTo(11.5, -21);
+        ctx.lineTo(9.5, -11);
+      } else {
+        ctx.moveTo(-7, -11);
+        ctx.lineTo(-8.5, -18);
+        ctx.lineTo(-3, -14.5);
+        ctx.lineTo(0, -20);
+        ctx.lineTo(3, -14.5);
+        ctx.lineTo(8.5, -18);
+        ctx.lineTo(7, -11);
+      }
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      if (isEmperor) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(0, -14.5, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -791,6 +826,45 @@
     ctx.restore();
   }
 
+  // --- EMPEROR WALL-PIERCING FIREBALL ---
+  function drawFireball(ctx, fb, time) {
+    ctx.save();
+    ctx.translate(fb.x, fb.y);
+    const ang = Math.atan2(fb.vy, fb.vx);
+    ctx.rotate(ang);
+    ctx.shadowColor = '#f43f5e';
+    ctx.shadowBlur = 16;
+
+    // Blazing comet tail
+    ctx.fillStyle = 'rgba(168, 85, 247, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(-22 - Math.sin(time * 30) * 3, 0);
+    ctx.lineTo(2, -9);
+    ctx.lineTo(2, 9);
+    ctx.closePath();
+    ctx.fill();
+
+    // Outer plasma fire ring
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Spectral ring (signals it phases through walls!)
+    ctx.strokeStyle = '#e879f9';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 10.5 + Math.sin(time * 24) * 1.2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // White-hot core
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(1.5, 0, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   Chompers.Sprites = {
     drawWeirdGuy,
     drawLavaBucket,
@@ -801,6 +875,7 @@
     drawPowerUp,
     drawWaterSplash,
     drawLavaDrop,
+    drawFireball,
     drawLavaPuddle
   };
 })(window);

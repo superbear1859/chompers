@@ -300,6 +300,10 @@
     // Boss meter
     if (levelCfg.isBoss && boss) {
       elBossWrap.classList.remove('hidden');
+      const elBossLabel = document.getElementById('boss-phase-label');
+      if (elBossLabel) {
+        elBossLabel.textContent = levelCfg.isEmperor ? '👑 LAVA BUCKET EMPEROR' : '👑 KING LAVA BUCKET';
+      }
       if (bossPhase === 3) {
         const totalG = levelCfg.guardCount || 2;
         const gPct = Math.max(0, (buckets.length / totalG) * 100);
@@ -1099,22 +1103,31 @@
     boss.x = nx;
     boss.y = ny;
 
-    // Fling lava drops!
+    // Fling lava drops (or WALL-PIERCING FIREBALLS for the Lava Bucket Emperor!)
     boss.flingTimer -= dt;
     if (boss.flingTimer <= 0) {
-      boss.flingTimer = bossPhase === 2 ? 1.75 : 2.8;
-      const count = bossPhase === 2 ? 2 : 1;
+      const isEmp = Boolean(levelCfg.isEmperor);
+      boss.flingTimer = isEmp
+        ? (bossPhase === 2 ? 1.7 : 2.35)
+        : (bossPhase === 2 ? 1.75 : 2.8);
+      const count = isEmp
+        ? (bossPhase === 2 ? 3 : 1)
+        : (bossPhase === 2 ? 2 : 1);
       const baseAng = Math.atan2(player.y - boss.y, player.x - boss.x);
       for (let i = 0; i < count; i++) {
-        const spread = count === 1 ? 0 : (i === 0 ? -0.22 : 0.22);
+        const spread = count === 1
+          ? 0
+          : (count === 3 ? (i - 1) * 0.25 : (i === 0 ? -0.22 : 0.22));
         const a = baseAng + spread;
-        const spd = (bossPhase === 2 ? 5.0 : 4.2) * TILE;
+        const spd = (isEmp ? (bossPhase === 2 ? 5.2 : 4.4) : (bossPhase === 2 ? 5.0 : 4.2)) * TILE;
         lavaDrops.push({
           x: boss.x,
           y: boss.y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          life: 1.7
+          life: isEmp ? 3.2 : 1.7,
+          pierceWalls: isEmp,
+          isFireball: isEmp
         });
       }
       Chompers.Audio.sfx.bossFling();
@@ -1193,19 +1206,20 @@
       d.life -= dt;
 
       const t = posToTile(d.x, d.y);
-      const hitWall = isWall(t.c, t.r, false);
+      const outOfBounds = d.x < 0 || d.x > W || d.y < 0 || d.y > H;
+      const hitWall = d.pierceWalls ? outOfBounds : isWall(t.c, t.r, false);
 
-      if (Math.hypot(player.x - d.x, player.y - d.y) < 16 && player.invulnTimer <= 0) {
+      if (Math.hypot(player.x - d.x, player.y - d.y) < (d.isFireball ? 18 : 16) && player.invulnTimer <= 0) {
         lavaDrops.splice(i, 1);
         triggerKnockout(Chompers.BUCKET_TYPES[0], true);
         return;
       }
 
       if (d.life <= 0 || hitWall) {
-        if (bossPhase === 2 && !hitWall) {
+        if (bossPhase === 2 && !hitWall && !d.isFireball) {
           lavaPuddles.push({ x: d.x, y: d.y, radius: 14, life: 2.8 });
         }
-        spawnParticles(d.x, d.y, '#f97316', 6, 70);
+        spawnParticles(d.x, d.y, d.isFireball ? '#e879f9' : '#f97316', 6, 70);
         lavaDrops.splice(i, 1);
       }
     }
@@ -1513,9 +1527,13 @@
       Chompers.Sprites.drawLavaPuddle(ctx, p, elapsedTime);
     }
 
-    // Lava drops
+    // Lava drops & Emperor wall-piercing fireballs
     for (const d of lavaDrops) {
-      Chompers.Sprites.drawLavaDrop(ctx, d, elapsedTime);
+      if (d.isFireball) {
+        Chompers.Sprites.drawFireball(ctx, d, elapsedTime);
+      } else {
+        Chompers.Sprites.drawLavaDrop(ctx, d, elapsedTime);
+      }
     }
 
     // Water splashes
@@ -1552,15 +1570,16 @@
       });
     }
 
-    // Boss
+    // Boss (King Lava Bucket or Lava Bucket Emperor!)
     if (boss) {
       const bossFlash = boss.hitFlash > 0 && Math.floor(elapsedTime * 30) % 2 === 0;
       Chompers.Sprites.drawLavaBucket(ctx, boss.x, boss.y, {
         type: Chompers.BUCKET_TYPES[0],
         state: boss.state === 'cooled' ? 'cooled' : (bossFlash ? 'frightened' : 'chase'),
         flashing: bossFlash,
-        scale: 1.85,
+        scale: levelCfg.isEmperor ? 2.05 : 1.85,
         isBoss: true,
+        isEmperor: Boolean(levelCfg.isEmperor),
         bossHpRatio: boss.hp / boss.maxHp,
         time: elapsedTime
       });
