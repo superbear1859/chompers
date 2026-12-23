@@ -158,7 +158,10 @@
   let score = 0;
   const STARTING_LIVES = 4;
   const BOSS_LIVES = 3;
-  const maxLivesFor = (cfg) => (cfg && cfg.isBoss ? BOSS_LIVES : STARTING_LIVES);
+  const maxLivesFor = (cfg) => {
+    const base = cfg && cfg.isBoss ? BOSS_LIVES : STARTING_LIVES;
+    return base + (cfg && cfg.id >= 31 ? 1 : 0);
+  };
   let lives = STARTING_LIVES;
   let totalChocos = 0;
   let chocosLeft = 0;
@@ -398,7 +401,7 @@
       score = 0;
       lives = maxLivesFor(levelCfg);
     } else if (levelCfg.isBoss) {
-      lives = BOSS_LIVES;
+      lives = maxLivesFor(levelCfg);
     }
 
     grid = levelCfg.map.map((row) => row.split(''));
