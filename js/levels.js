@@ -177,7 +177,7 @@
       bonusType: 'goldenChoco',
       isBoss: true,
       bossCutscene: 'boss',
-      bossMaxHp: 8,
+      bossMaxHp: 14,
       guardCount: 2,
       guardSpeed: 3.5,
       map: [
@@ -368,7 +368,7 @@
       bonusType: 'hotCocoa',
       isBoss: true,
       bossCutscene: 'bossReheat1',
-      bossMaxHp: 10,
+      bossMaxHp: 20,
       guardCount: 3,
       guardSpeed: 3.75,
       map: [
@@ -559,7 +559,7 @@
       bonusType: 'goldenChoco',
       isBoss: true,
       bossCutscene: 'bossReheat2',
-      bossMaxHp: 12,
+      bossMaxHp: 28,
       guardCount: 4,
       guardSpeed: 3.95,
       map: [
