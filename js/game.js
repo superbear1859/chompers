@@ -155,7 +155,7 @@
   let mode = 'title'; // 'title' | 'cutscene' | 'ready' | 'playing' | 'knockout' | 'paused' | 'stageclear' | 'gameover'
   let currentLevelIdx = 0;
   let score = 0;
-  const STARTING_LIVES = 5;
+  const STARTING_LIVES = 4;
   let lives = STARTING_LIVES;
   let totalChocos = 0;
   let chocosLeft = 0;
@@ -473,7 +473,7 @@
     }
     loadStage(saved.levelIdx, false);
     score = saved.score || 0;
-    lives = saved.lives || STARTING_LIVES;
+    lives = Math.min(STARTING_LIVES, saved.lives || STARTING_LIVES);
     totalChocos = saved.totalChocos || totalChocos;
     grid = saved.grid.map((row) => row.split(''));
 
@@ -1562,7 +1562,7 @@
     levelCfg = Chompers.LEVELS[currentLevelIdx];
     grid = initialSave.grid.map((row) => row.split(''));
     score = initialSave.score || 0;
-    lives = initialSave.lives || STARTING_LIVES;
+    lives = Math.min(STARTING_LIVES, initialSave.lives || STARTING_LIVES);
     chocosLeft = initialSave.chocosLeft || 0;
   } else {
     grid = Chompers.LEVELS[0].map.map((row) => row.split(''));
