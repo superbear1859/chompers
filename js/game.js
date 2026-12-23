@@ -1,0 +1,1374 @@
+/* ============================================================================
+ * My Chompers Are Ready! — Core Arcade Engine, AI, Boss Fight & Controls
+ * ============================================================================ */
+(function (global) {
+  'use strict';
+
+  const Chompers = (global.Chompers = global.Chompers || {});
+  const TILE = 30;
+  const COLS = 21;
+  const ROWS = 21;
+  const W = COLS * TILE;
+  const H = ROWS * TILE;
+
+  const DIRS = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 }
+  };
+  const DIR_LIST = [DIRS.up, DIRS.left, DIRS.down, DIRS.right];
+
+  // --- DOM REFERENCES ---
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const canvasFrame = document.getElementById('canvas-frame');
+
+  const elStageLabel = document.getElementById('stage-label');
+  const elScore = document.getElementById('score-val');
+  const elHigh = document.getElementById('highscore-val');
+  const elLives = document.getElementById('lives-val');
+  const elChocoLeft = document.getElementById('choco-left');
+  const elChocoWrap = document.getElementById('choco-counter-wrap');
+
+  const elWaterWrap = document.getElementById('water-meter-wrap');
+  const elWaterFill = document.getElementById('water-meter-fill');
+  const elWaterHint = document.getElementById('water-hint');
+
+  const elBossWrap = document.getElementById('boss-meter-wrap');
+  const elBossFill = document.getElementById('boss-meter-fill');
+  const elBossHpText = document.getElementById('boss-hp-text');
+
+  const elBanner = document.getElementById('stage-banner');
+  const elBannerTitle = document.getElementById('stage-banner-title');
+  const elBannerSub = document.getElementById('stage-banner-sub');
+
+  const overlayTitle = document.getElementById('overlay-title');
+  const overlayStages = document.getElementById('overlay-stages');
+  const overlayPause = document.getElementById('overlay-pause');
+  const overlayGameOver = document.getElementById('overlay-gameover');
+  const overlayCutscene = document.getElementById('overlay-cutscene');
+
+  const elStageGrid = document.getElementById('stage-grid');
+  const elGoScore = document.getElementById('go-score');
+  const elGoHigh = document.getElementById('go-high');
+  const elGoMsg = document.getElementById('gameover-msg');
+
+  const elComicEp = document.getElementById('comic-episode-label');
+  const elComicCounter = document.getElementById('comic-panel-counter');
+  const elComicHost = document.getElementById('comic-svg-host');
+  const btnComicNext = document.getElementById('btn-comic-next');
+  const btnComicSkip = document.getElementById('btn-comic-skip');
+
+  const btnMute = document.getElementById('btn-mute');
+  const btnPause = document.getElementById('btn-pause');
+  const btnDpadToggle = document.getElementById('btn-dpad-toggle');
+  const elTouchControls = document.getElementById('touch-controls');
+  const btnTouchSplash = document.getElementById('btn-touch-splash');
+
+  // --- PERSISTENCE ---
+  let highScore = 0;
+  let unlockedStage = 1;
+  try {
+    highScore = parseInt(localStorage.getItem('chompers_highscore') || '0', 10) || 0;
+    unlockedStage = Math.max(1, Math.min(5, parseInt(localStorage.getItem('chompers_unlocked') || '1', 10) || 1));
+  } catch (_) {}
+
+  function saveProgress() {
+    try {
+      localStorage.setItem('chompers_highscore', String(highScore));
+      localStorage.setItem('chompers_unlocked', String(unlockedStage));
+    } catch (_) {}
+  }
+
+  // --- GAME STATE ---
+  let mode = 'title'; // 'title' | 'cutscene' | 'ready' | 'playing' | 'knockout' | 'paused' | 'stageclear' | 'gameover'
+  let currentLevelIdx = 0;
+  let score = 0;
+  let lives = 3;
+  let totalChocos = 0;
+  let chocosLeft = 0;
+  let grid = [];
+  let levelCfg = Chompers.LEVELS[0];
+
+  let player = null;
+  let buckets = [];
+  let boss = null;
+  let bossPhase = 1;
+
+  let waterTimer = 0;
+  let waterMax = 8;
+  let splashCooldown = 0;
+  let bucketCombo = 0;
+
+  let bonusItem = null;
+  let bonusSpawned = false;
+
+  let splashes = [];
+  let lavaDrops = [];
+  let lavaPuddles = [];
+  let particles = [];
+  let floatTexts = [];
+
+  let knockoutAnim = null;
+  let readyTimer = 0;
+  let stageClearTimer = 0;
+  let aiWaveTimer = 0;
+  let elapsedTime = 0;
+  let lastFrameTs = 0;
+
+  // Cutscene state
+  let activeCutscene = null;
+  let cutscenePanelIdx = 0;
+  let cutsceneOnDone = null;
+
+  // --- HELPERS ---
+  function tileCenter(c, r) {
+    return { x: c * TILE + TILE / 2, y: r * TILE + TILE / 2 };
+  }
+
+  function posToTile(x, y) {
+    return {
+      c: Math.floor(x / TILE),
+      r: Math.floor(y / TILE)
+    };
+  }
+
+  function isWall(c, r, allowGate = false) {
+    if (r < 0 || r >= ROWS) return true;
+    // Side wrap-around tunnel
+    if (c < 0 || c >= COLS) return false;
+    const ch = grid[r][c];
+    if (ch === '#') return true;
+    if (ch === '-' && !allowGate) return true;
+    return false;
+  }
+
+  function addScore(pts, x, y, color = '#fde047') {
+    score += pts;
+    if (score > highScore) {
+      highScore = score;
+      saveProgress();
+    }
+    if (x !== undefined && y !== undefined) {
+      floatTexts.push({ x, y, text: `+${pts}`, color, life: 0.9, maxLife: 0.9 });
+    }
+    syncHud();
+  }
+
+  function spawnParticles(x, y, color, count = 10, speed = 95) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = speed * (0.35 + Math.random() * 0.85);
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        r: 2 + Math.random() * 3.2,
+        color,
+        life: 0.35 + Math.random() * 0.35,
+        maxLife: 0.7
+      });
+    }
+  }
+
+  function showBanner(title, sub) {
+    elBannerTitle.textContent = title;
+    elBannerSub.textContent = sub || '';
+    elBanner.classList.remove('hidden');
+  }
+
+  function hideBanner() {
+    elBanner.classList.add('hidden');
+  }
+
+  function hideAllOverlays() {
+    overlayTitle.classList.add('hidden');
+    overlayStages.classList.add('hidden');
+    overlayPause.classList.add('hidden');
+    overlayGameOver.classList.add('hidden');
+    overlayCutscene.classList.add('hidden');
+  }
+
+  function syncHud() {
+    elScore.textContent = score.toLocaleString();
+    elHigh.textContent = highScore.toLocaleString();
+    elLives.textContent = lives > 0 ? '😬'.repeat(lives) : '💀';
+    elStageLabel.textContent = `STAGE ${levelCfg.id} · ${levelCfg.name.toUpperCase()}`;
+    elChocoLeft.textContent = String(chocosLeft);
+
+    // Water meter
+    const showWater = (waterTimer > 0) || (levelCfg.isBoss && bossPhase === 2);
+    if (showWater) {
+      elWaterWrap.classList.remove('hidden');
+      const pct = (levelCfg.isBoss && bossPhase === 2)
+        ? 100
+        : Math.max(0, Math.min(100, (waterTimer / waterMax) * 100));
+      elWaterFill.style.width = `${pct}%`;
+      const isLow = !(levelCfg.isBoss && bossPhase === 2) && waterTimer < 2.2;
+      elWaterFill.classList.toggle('low', isLow);
+      elWaterHint.textContent = (levelCfg.isBoss && bossPhase === 2) ? 'MAX WATER · BLAST HIM!' : 'SPACE / SPLASH!';
+      btnTouchSplash.classList.remove('inactive');
+    } else {
+      elWaterWrap.classList.add('hidden');
+      btnTouchSplash.classList.add('inactive');
+    }
+
+    // Boss meter
+    if (levelCfg.isBoss && boss) {
+      elBossWrap.classList.remove('hidden');
+      const hpPct = Math.max(0, (boss.hp / boss.maxHp) * 100);
+      elBossFill.style.width = `${hpPct}%`;
+      elBossHpText.textContent = bossPhase === 1
+        ? `PHASE 1 · EAT CHOCOLATES (${chocosLeft})`
+        : `PHASE 2 · HP ${boss.hp}/${boss.maxHp}`;
+      elChocoWrap.classList.toggle('hidden', bossPhase === 2);
+    } else {
+      elBossWrap.classList.add('hidden');
+      elChocoWrap.classList.remove('hidden');
+    }
+
+    // Canvas border glow matches stage neon color
+    canvasFrame.style.borderColor = levelCfg.wallColor;
+    canvasFrame.style.boxShadow = `0 0 28px ${levelCfg.wallColor}55, inset 0 0 24px ${levelCfg.wallColor}22`;
+  }
+
+  // --- CUTSCENES ---
+  function startCutscene(key, onDone) {
+    const cs = Chompers.Comics.CUTSCENES[key];
+    if (!cs) {
+      if (onDone) onDone();
+      return;
+    }
+    Chompers.Audio.setBgm('none');
+    mode = 'cutscene';
+    activeCutscene = cs;
+    cutscenePanelIdx = 0;
+    cutsceneOnDone = onDone;
+    hideAllOverlays();
+    hideBanner();
+    overlayCutscene.classList.remove('hidden');
+    renderCutscenePanel();
+  }
+
+  function renderCutscenePanel() {
+    if (!activeCutscene) return;
+    elComicEp.textContent = activeCutscene.title;
+    elComicCounter.textContent = `PANEL ${cutscenePanelIdx + 1} / ${activeCutscene.panels.length}`;
+    elComicHost.innerHTML = activeCutscene.panels[cutscenePanelIdx];
+    const isLast = cutscenePanelIdx >= activeCutscene.panels.length - 1;
+    btnComicNext.textContent = isLast ? 'PLAY! ▶' : 'NEXT PANEL ▶';
+    Chompers.Audio.sfx.comicPop();
+  }
+
+  function advanceCutscene() {
+    if (mode !== 'cutscene' || !activeCutscene) return;
+    if (cutscenePanelIdx < activeCutscene.panels.length - 1) {
+      cutscenePanelIdx++;
+      renderCutscenePanel();
+    } else {
+      finishCutscene();
+    }
+  }
+
+  function finishCutscene() {
+    const cb = cutsceneOnDone;
+    activeCutscene = null;
+    cutsceneOnDone = null;
+    overlayCutscene.classList.add('hidden');
+    if (cb) cb();
+  }
+
+  // --- STAGE LOADING ---
+  function loadStage(idx, resetScoreAndLives = false) {
+    currentLevelIdx = idx;
+    levelCfg = Chompers.LEVELS[idx];
+    if (resetScoreAndLives) {
+      score = 0;
+      lives = 3;
+    }
+
+    grid = levelCfg.map.map((row) => row.split(''));
+    totalChocos = 0;
+    chocosLeft = 0;
+
+    let playerSpawn = tileCenter(10, 15);
+    let penTiles = [];
+    let gatePos = tileCenter(10, 8);
+    let bossSpawn = tileCenter(10, 8);
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const ch = grid[r][c];
+        if (ch === '.' || ch === 'O') {
+          totalChocos++;
+          chocosLeft++;
+        } else if (ch === 'P') {
+          playerSpawn = tileCenter(c, r);
+          grid[r][c] = ' ';
+        } else if (ch === 'B') {
+          penTiles.push({ c, r });
+        } else if (ch === '-') {
+          gatePos = tileCenter(c, r);
+        } else if (ch === 'K') {
+          bossSpawn = tileCenter(c, r);
+          grid[r][c] = ' ';
+        }
+      }
+    }
+
+    player = {
+      x: playerSpawn.x,
+      y: playerSpawn.y,
+      spawnX: playerSpawn.x,
+      spawnY: playerSpawn.y,
+      dir: { x: 1, y: 0 },
+      nextDir: { x: 1, y: 0 },
+      speed: levelCfg.playerSpeed * TILE,
+      chompPhase: 0,
+      invulnTimer: 0
+    };
+
+    waterTimer = 0;
+    waterMax = levelCfg.waterDuration;
+    splashCooldown = 0;
+    bucketCombo = 0;
+    bonusItem = null;
+    bonusSpawned = false;
+    splashes = [];
+    lavaDrops = [];
+    lavaPuddles = [];
+    particles = [];
+    floatTexts = [];
+    knockoutAnim = null;
+    aiWaveTimer = 0;
+    boss = null;
+    bossPhase = 1;
+    buckets = [];
+
+    if (levelCfg.isBoss) {
+      boss = {
+        x: bossSpawn.x,
+        y: bossSpawn.y,
+        spawnX: bossSpawn.x,
+        spawnY: bossSpawn.y,
+        vx: levelCfg.bucketSpeed * TILE * 0.72,
+        vy: levelCfg.bucketSpeed * TILE * 0.55,
+        hp: levelCfg.bossMaxHp,
+        maxHp: levelCfg.bossMaxHp,
+        hitFlash: 0,
+        flingTimer: 1.8,
+        state: 'chase'
+      };
+    } else {
+      const penCenter = penTiles.length
+        ? tileCenter(penTiles[Math.floor(penTiles.length / 2)].c, penTiles[Math.floor(penTiles.length / 2)].r)
+        : tileCenter(10, 9);
+      const exitTarget = { x: gatePos.x, y: gatePos.y - TILE };
+
+      Chompers.BUCKET_TYPES.forEach((bType, i) => {
+        const pt = penTiles[Math.min(i * 2, Math.max(0, penTiles.length - 1))] || { c: 10, r: 9 };
+        const pos = tileCenter(pt.c, pt.r);
+        buckets.push({
+          type: bType,
+          x: i === 0 ? exitTarget.x : pos.x,
+          y: i === 0 ? exitTarget.y : pos.y,
+          homeX: penCenter.x,
+          homeY: penCenter.y,
+          exitX: exitTarget.x,
+          exitY: exitTarget.y,
+          dir: i % 2 === 0 ? { x: -1, y: 0 } : { x: 1, y: 0 },
+          state: i === 0 ? 'chase' : 'pen', // 'pen' | 'exiting' | 'chase' | 'frightened' | 'cooled'
+          releaseTimer: i === 0 ? 0 : 1.5 + i * 1.6,
+          speed: levelCfg.bucketSpeed * TILE
+        });
+      });
+    }
+
+    hideAllOverlays();
+    mode = 'ready';
+    readyTimer = 1.65;
+    showBanner(`STAGE ${levelCfg.id}: ${levelCfg.name.toUpperCase()}`, levelCfg.subtitle);
+    Chompers.Audio.setBgm(levelCfg.isBoss ? 'boss' : 'normal');
+    syncHud();
+  }
+
+  // --- WATER SPLASH ACTION ---
+  function triggerWaterSplash() {
+    if (mode !== 'playing') return;
+    const hasWater = waterTimer > 0 || (levelCfg.isBoss && bossPhase === 2);
+    if (!hasWater || splashCooldown > 0) return;
+
+    splashCooldown = 0.35;
+    const speed = 13.5 * TILE;
+    splashes.push({
+      x: player.x + player.dir.x * 12,
+      y: player.y + player.dir.y * 12,
+      vx: player.dir.x * speed,
+      vy: player.dir.y * speed,
+      life: 0.34,
+      radius: 13
+    });
+    Chompers.Audio.sfx.waterSplash();
+    spawnParticles(player.x + player.dir.x * 14, player.y + player.dir.y * 14, '#7dd3fc', 7, 85);
+  }
+
+  // --- MOVEMENT & AI ---
+  function updatePlayer(dt) {
+    if (player.invulnTimer > 0) {
+      player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    }
+
+    const step = player.speed * dt;
+    const tile = posToTile(player.x, player.y);
+    const center = tileCenter(tile.c, tile.r);
+    const distToCenter = Math.hypot(player.x - center.x, player.y - center.y);
+
+    // Instant 180 reversal
+    if (player.nextDir.x === -player.dir.x && player.nextDir.y === -player.dir.y) {
+      player.dir = { ...player.nextDir };
+    } else if (
+      (player.nextDir.x !== player.dir.x || player.nextDir.y !== player.dir.y) &&
+      distToCenter <= Math.max(4.5, step + 2)
+    ) {
+      const nc = tile.c + player.nextDir.x;
+      const nr = tile.r + player.nextDir.y;
+      if (!isWall(nc, nr, false)) {
+        player.x = center.x;
+        player.y = center.y;
+        player.dir = { ...player.nextDir };
+      }
+    }
+
+    // Move forward if next tile is not a wall
+    const nextX = player.x + player.dir.x * step;
+    const nextY = player.y + player.dir.y * step;
+    const aheadC = Math.floor((nextX + player.dir.x * (TILE * 0.42)) / TILE);
+    const aheadR = Math.floor((nextY + player.dir.y * (TILE * 0.42)) / TILE);
+
+    if (!isWall(aheadC, aheadR, false)) {
+      player.x = nextX;
+      player.y = nextY;
+      // Gently align perpendicular axis to corridor center
+      if (player.dir.x !== 0) {
+        player.y += (center.y - player.y) * Math.min(1, dt * 16);
+      } else if (player.dir.y !== 0) {
+        player.x += (center.x - player.x) * Math.min(1, dt * 16);
+      }
+      player.chompPhase += dt * 18;
+    } else {
+      player.x = center.x;
+      player.y = center.y;
+    }
+
+    // Side tunnel wrap
+    if (player.x < 0) player.x = W - 1;
+    if (player.x >= W) player.x = 1;
+
+    // Collect chocolates
+    const cur = posToTile(player.x, player.y);
+    if (cur.r >= 0 && cur.r < ROWS && cur.c >= 0 && cur.c < COLS) {
+      const cell = grid[cur.r][cur.c];
+      if (cell === '.') {
+        grid[cur.r][cur.c] = ' ';
+        chocosLeft--;
+        addScore(10);
+        Chompers.Audio.sfx.chomp();
+        spawnParticles(center.x, center.y, '#a1562a', 4, 55);
+        checkChocoMilestones();
+      } else if (cell === 'O') {
+        grid[cur.r][cur.c] = ' ';
+        chocosLeft--;
+        addScore(50, center.x, center.y, '#38bdf8');
+        activateWaterPower();
+        spawnParticles(center.x, center.y, '#38bdf8', 14, 120);
+        checkChocoMilestones();
+      }
+    }
+
+    // Collect bonus treat
+    if (bonusItem) {
+      bonusItem.life -= dt;
+      if (Math.hypot(player.x - bonusItem.x, player.y - bonusItem.y) < 18) {
+        addScore(bonusItem.points, bonusItem.x, bonusItem.y, '#fbbf24');
+        Chompers.Audio.sfx.bonus();
+        spawnParticles(bonusItem.x, bonusItem.y, '#fbbf24', 16, 125);
+        bonusItem = null;
+      } else if (bonusItem.life <= 0) {
+        bonusItem = null;
+      }
+    }
+  }
+
+  function activateWaterPower() {
+    Chompers.Audio.sfx.bigChoco();
+    waterTimer = levelCfg.waterDuration;
+    waterMax = levelCfg.waterDuration;
+    bucketCombo = 0;
+
+    buckets.forEach((b) => {
+      if (b.state === 'chase') {
+        b.state = 'frightened';
+        b.dir = { x: -b.dir.x, y: -b.dir.y };
+      }
+    });
+
+    if (!levelCfg.isBoss) {
+      Chompers.Audio.setBgm('water');
+    }
+    syncHud();
+  }
+
+  function checkChocoMilestones() {
+    // Mid-level bonus treat on Levels 1-4
+    if (!levelCfg.isBoss && !bonusSpawned && chocosLeft <= Math.floor(totalChocos * 0.6)) {
+      bonusSpawned = true;
+      const ptsMap = { goldenChoco: 500, hotCocoa: 750, foldingChair: 1000 };
+      const pos = tileCenter(10, 12);
+      bonusItem = {
+        x: pos.x,
+        y: pos.y,
+        type: levelCfg.bonusType,
+        points: ptsMap[levelCfg.bonusType] || 500,
+        life: 12
+      };
+    }
+
+    if (chocosLeft <= 0) {
+      if (levelCfg.isBoss) {
+        // Trigger Boss Phase 2!
+        if (bossPhase === 1) {
+          bossPhase = 2;
+          waterTimer = 999;
+          Chompers.Audio.sfx.phaseTwo();
+          showBanner('PHASE 2: WATER POWER MAX!!', 'DODGE LAVA DROPS & BLAST KING LAVA BUCKET!');
+          setTimeout(() => {
+            if (mode === 'playing') hideBanner();
+          }, 2100);
+          syncHud();
+        }
+      } else {
+        completeStage();
+      }
+    }
+  }
+
+  function getBucketTarget(b) {
+    const pTile = posToTile(player.x, player.y);
+    const scatterMode = (aiWaveTimer % 24) < 6;
+    if (scatterMode) return b.type.scatterTarget;
+
+    if (b.type.id === 'chaser') {
+      return pTile;
+    }
+    if (b.type.id === 'ambusher') {
+      return {
+        c: pTile.c + player.dir.x * 4,
+        r: pTile.r + player.dir.y * 4
+      };
+    }
+    if (b.type.id === 'flanker') {
+      const chaser = buckets[0] || b;
+      const cTile = posToTile(chaser.x, chaser.y);
+      const aheadC = pTile.c + player.dir.x * 2;
+      const aheadR = pTile.r + player.dir.y * 2;
+      return {
+        c: aheadC + (aheadC - cTile.c),
+        r: aheadR + (aheadR - cTile.r)
+      };
+    }
+    // Goofy: chases if far, scatters if close
+    const d = Math.hypot(pTile.c - Math.floor(b.x / TILE), pTile.r - Math.floor(b.y / TILE));
+    return d > 6 ? pTile : b.type.scatterTarget;
+  }
+
+  function coolBucket(b) {
+    b.state = 'cooled';
+    bucketCombo++;
+    const pts = Math.min(1600, 200 * Math.pow(2, bucketCombo - 1));
+    addScore(pts, b.x, b.y, '#7dd3fc');
+    Chompers.Audio.sfx.lavaCool();
+    spawnParticles(b.x, b.y, '#e0f2fe', 16, 120);
+    spawnParticles(b.x, b.y, '#6366f1', 8, 80);
+  }
+
+  function updateBuckets(dt) {
+    aiWaveTimer += dt;
+
+    for (const b of buckets) {
+      if (b.state === 'pen') {
+        b.releaseTimer -= dt;
+        // Bob inside pen
+        b.y = b.homeY + Math.sin(elapsedTime * 6 + b.x) * 4;
+        if (b.releaseTimer <= 0) {
+          b.state = 'exiting';
+        }
+        continue;
+      }
+
+      if (b.state === 'exiting') {
+        const dx = b.exitX - b.x;
+        const dy = b.exitY - b.y;
+        const dist = Math.hypot(dx, dy);
+        const step = levelCfg.bucketSpeed * TILE * 0.85 * dt;
+        if (dist <= step + 1) {
+          b.x = b.exitX;
+          b.y = b.exitY;
+          b.state = waterTimer > 0 ? 'frightened' : 'chase';
+          b.dir = Math.random() < 0.5 ? { x: -1, y: 0 } : { x: 1, y: 0 };
+        } else {
+          b.x += (dx / dist) * step;
+          b.y += (dy / dist) * step;
+        }
+        continue;
+      }
+
+      if (b.state === 'cooled') {
+        // Zip straight back to pen to re-melt
+        const dx = b.homeX - b.x;
+        const dy = b.homeY - b.y;
+        const dist = Math.hypot(dx, dy);
+        const step = levelCfg.bucketSpeed * TILE * 1.95 * dt;
+        if (dist <= step + 2) {
+          b.x = b.homeX;
+          b.y = b.homeY;
+          b.state = 'pen';
+          b.releaseTimer = 1.6;
+        } else {
+          b.x += (dx / dist) * step;
+          b.y += (dy / dist) * step;
+        }
+        continue;
+      }
+
+      // Normal 'chase' or 'frightened' tile navigation
+      const spd = (b.state === 'frightened' ? levelCfg.frightSpeed : levelCfg.bucketSpeed) * TILE;
+      const step = spd * dt;
+      const tile = posToTile(b.x, b.y);
+      const center = tileCenter(tile.c, tile.r);
+      const distCenter = Math.hypot(b.x - center.x, b.y - center.y);
+
+      if (distCenter <= Math.max(3.5, step + 1.5)) {
+        // Pick best direction at tile center (avoid reversing unless dead-end)
+        const valid = DIR_LIST.filter((d) => {
+          if (d.x === -b.dir.x && d.y === -b.dir.y) return false;
+          return !isWall(tile.c + d.x, tile.r + d.y, false);
+        });
+
+        let chosen = b.dir;
+        if (valid.length === 0) {
+          const rev = { x: -b.dir.x, y: -b.dir.y };
+          if (!isWall(tile.c + rev.x, tile.r + rev.y, false)) chosen = rev;
+        } else if (b.state === 'frightened') {
+          chosen = valid[Math.floor(Math.random() * valid.length)];
+        } else {
+          const target = getBucketTarget(b);
+          let bestDist = Infinity;
+          for (const d of valid) {
+            const nc = tile.c + d.x;
+            const nr = tile.r + d.y;
+            const distSq = (nc - target.c) ** 2 + (nr - target.r) ** 2;
+            if (distSq < bestDist) {
+              bestDist = distSq;
+              chosen = d;
+            }
+          }
+        }
+
+        if (chosen.x !== b.dir.x || chosen.y !== b.dir.y) {
+          b.x = center.x;
+          b.y = center.y;
+          b.dir = { ...chosen };
+        }
+      }
+
+      const nx = b.x + b.dir.x * step;
+      const ny = b.y + b.dir.y * step;
+      const ac = Math.floor((nx + b.dir.x * (TILE * 0.42)) / TILE);
+      const ar = Math.floor((ny + b.dir.y * (TILE * 0.42)) / TILE);
+      if (!isWall(ac, ar, false)) {
+        b.x = nx;
+        b.y = ny;
+      } else {
+        b.x = center.x;
+        b.y = center.y;
+        b.dir = { x: -b.dir.x, y: -b.dir.y };
+      }
+
+      if (b.x < 0) b.x = W - 1;
+      if (b.x >= W) b.x = 1;
+
+      // Player collision
+      if (Math.hypot(player.x - b.x, player.y - b.y) < 20) {
+        if (b.state === 'frightened') {
+          coolBucket(b);
+        } else if (player.invulnTimer <= 0) {
+          triggerKnockout(b.type, false);
+          return;
+        }
+      }
+    }
+  }
+
+  // --- BOSS (STAGE 5: KING LAVA BUCKET) ---
+  function updateBoss(dt) {
+    if (!boss) return;
+    if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+
+    // Smooth arena patrol + gentle homing toward Weird Guy
+    const speedMult = bossPhase === 2 ? 1.25 : 0.92;
+    const dxToP = player.x - boss.x;
+    const dyToP = player.y - boss.y;
+    const distToP = Math.max(1, Math.hypot(dxToP, dyToP));
+
+    // Gently steer velocity toward player
+    const desiredVx = (dxToP / distToP) * levelCfg.bucketSpeed * TILE * speedMult;
+    const desiredVy = (dyToP / distToP) * levelCfg.bucketSpeed * TILE * speedMult;
+    boss.vx += (desiredVx - boss.vx) * Math.min(1, dt * 1.4);
+    boss.vy += (desiredVy - boss.vy) * Math.min(1, dt * 1.4);
+
+    // Move & bounce off arena boundary/walls cleanly
+    const margin = TILE * 1.5;
+    let nx = boss.x + boss.vx * dt;
+    let ny = boss.y + boss.vy * dt;
+    if (nx < margin || nx > W - margin) {
+      boss.vx *= -1;
+      nx = Math.max(margin, Math.min(W - margin, nx));
+    }
+    if (ny < margin || ny > H - margin) {
+      boss.vy *= -1;
+      ny = Math.max(margin, Math.min(H - margin, ny));
+    }
+    boss.x = nx;
+    boss.y = ny;
+
+    // Fling lava drops!
+    boss.flingTimer -= dt;
+    if (boss.flingTimer <= 0) {
+      boss.flingTimer = bossPhase === 2 ? 1.15 : 2.1;
+      const count = bossPhase === 2 ? 3 : 1;
+      const baseAng = Math.atan2(player.y - boss.y, player.x - boss.x);
+      for (let i = 0; i < count; i++) {
+        const spread = count === 1 ? 0 : (i - 1) * 0.28;
+        const a = baseAng + spread;
+        const spd = (bossPhase === 2 ? 6.8 : 5.4) * TILE;
+        lavaDrops.push({
+          x: boss.x,
+          y: boss.y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life: 1.9
+        });
+      }
+      Chompers.Audio.sfx.bossFling();
+    }
+
+    // Direct contact with Boss
+    if (Math.hypot(player.x - boss.x, player.y - boss.y) < 30 && player.invulnTimer <= 0) {
+      triggerKnockout(Chompers.BUCKET_TYPES[0], true);
+    }
+  }
+
+  function updateProjectiles(dt) {
+    // Player Water Splashes
+    for (let i = splashes.length - 1; i >= 0; i--) {
+      const s = splashes[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+
+      const t = posToTile(s.x, s.y);
+      let remove = s.life <= 0 || isWall(t.c, t.r, true);
+
+      // Hit regular lava buckets
+      if (!remove) {
+        for (const b of buckets) {
+          if ((b.state === 'frightened' || b.state === 'chase') && Math.hypot(s.x - b.x, s.y - b.y) < 22) {
+            coolBucket(b);
+            remove = true;
+            break;
+          }
+        }
+      }
+
+      // Hit Boss in Phase 2!
+      if (!remove && boss && bossPhase === 2 && Math.hypot(s.x - boss.x, s.y - boss.y) < 34) {
+        remove = true;
+        boss.hp = Math.max(0, boss.hp - 1);
+        boss.hitFlash = 0.25;
+        addScore(250, boss.x, boss.y - 16, '#38bdf8');
+        Chompers.Audio.sfx.bossHit();
+        spawnParticles(boss.x, boss.y, '#7dd3fc', 16, 140);
+        spawnParticles(boss.x, boss.y, '#e2e8f0', 10, 90);
+        syncHud();
+
+        if (boss.hp <= 0) {
+          boss.state = 'cooled';
+          addScore(2000, boss.x, boss.y, '#fbbf24');
+          spawnParticles(boss.x, boss.y, '#38bdf8', 32, 180);
+          completeStage();
+          return;
+        }
+      }
+
+      if (remove) {
+        spawnParticles(s.x, s.y, '#7dd3fc', 5, 65);
+        splashes.splice(i, 1);
+      }
+    }
+
+    // Boss Lava Drops
+    for (let i = lavaDrops.length - 1; i >= 0; i--) {
+      const d = lavaDrops[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.life -= dt;
+
+      const t = posToTile(d.x, d.y);
+      const hitWall = isWall(t.c, t.r, false);
+
+      if (Math.hypot(player.x - d.x, player.y - d.y) < 16 && player.invulnTimer <= 0) {
+        lavaDrops.splice(i, 1);
+        triggerKnockout(Chompers.BUCKET_TYPES[0], true);
+        return;
+      }
+
+      if (d.life <= 0 || hitWall) {
+        if (bossPhase === 2 && !hitWall) {
+          lavaPuddles.push({ x: d.x, y: d.y, radius: 16, life: 4.5 });
+        }
+        spawnParticles(d.x, d.y, '#f97316', 6, 70);
+        lavaDrops.splice(i, 1);
+      }
+    }
+
+    // Boss Magma Puddles
+    for (let i = lavaPuddles.length - 1; i >= 0; i--) {
+      const p = lavaPuddles[i];
+      p.life -= dt;
+      if (Math.hypot(player.x - p.x, player.y - p.y) < p.radius + 4 && player.invulnTimer <= 0) {
+        triggerKnockout(Chompers.BUCKET_TYPES[1], true);
+        return;
+      }
+      if (p.life <= 0) {
+        lavaPuddles.splice(i, 1);
+      }
+    }
+  }
+
+  // --- KNOCK-OUT (LAVA POUR!) & STAGE CLEAR ---
+  function triggerKnockout(bucketType, isBoss) {
+    mode = 'knockout';
+    knockoutAnim = {
+      x: player.x,
+      y: player.y,
+      bucketType,
+      isBoss,
+      elapsed: 0,
+      duration: 0.85
+    };
+    Chompers.Audio.sfx.lavaPour();
+    spawnParticles(player.x, player.y - 6, '#f97316', 14, 95);
+    spawnParticles(player.x, player.y - 6, '#fde047', 8, 70);
+  }
+
+  function finishKnockout() {
+    lives--;
+    syncHud();
+    if (lives <= 0) {
+      mode = 'gameover';
+      Chompers.Audio.setBgm('none');
+      elGoScore.textContent = score.toLocaleString();
+      elGoHigh.textContent = highScore.toLocaleString();
+      elGoMsg.textContent = levelCfg.isBoss
+        ? 'King Lava Bucket toasted your chompers! Try again!'
+        : `The lava buckets got you on Stage ${levelCfg.id}!`;
+      overlayGameOver.classList.remove('hidden');
+      return;
+    }
+
+    // Respawn Weird Guy with brief invincibility & clear immediate hazards
+    player.x = player.spawnX;
+    player.y = player.spawnY;
+    player.dir = { x: 1, y: 0 };
+    player.nextDir = { x: 1, y: 0 };
+    player.invulnTimer = 2.2;
+    lavaDrops = [];
+    lavaPuddles = [];
+
+    // Nudge any bucket that is right on top of spawn
+    buckets.forEach((b) => {
+      if (Math.hypot(b.x - player.x, b.y - player.y) < TILE * 3.5 && b.state !== 'pen') {
+        b.x = b.exitX;
+        b.y = b.exitY;
+      }
+    });
+
+    knockoutAnim = null;
+    mode = 'playing';
+  }
+
+  function completeStage() {
+    mode = 'stageclear';
+    stageClearTimer = 1.9;
+    Chompers.Audio.setBgm('none');
+
+    const nextUnlock = Math.min(Chompers.LEVELS.length, levelCfg.id + 1);
+    if (nextUnlock > unlockedStage) {
+      unlockedStage = nextUnlock;
+      saveProgress();
+    }
+
+    if (levelCfg.isBoss) {
+      Chompers.Audio.sfx.victory();
+      showBanner('KING LAVA BUCKET COOLED!!', 'YOU SAVED THE CHOCOLATES!!');
+    } else {
+      Chompers.Audio.sfx.stageClear();
+      showBanner(`STAGE ${levelCfg.id} CLEAR!`, 'GET READY FOR THE NEXT MAZE!');
+    }
+  }
+
+  // --- MAIN UPDATE ---
+  function update(dt) {
+    elapsedTime += dt;
+
+    // Update particles & floating texts in all active visual modes
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+
+    if (mode === 'ready') {
+      readyTimer -= dt;
+      if (readyTimer <= 0) {
+        mode = 'playing';
+        hideBanner();
+      }
+      return;
+    }
+
+    if (mode === 'knockout' && knockoutAnim) {
+      knockoutAnim.elapsed += dt;
+      if (knockoutAnim.elapsed >= knockoutAnim.duration) {
+        finishKnockout();
+      }
+      return;
+    }
+
+    if (mode === 'stageclear') {
+      stageClearTimer -= dt;
+      if (stageClearTimer <= 0) {
+        hideBanner();
+        if (currentLevelIdx < Chompers.LEVELS.length - 1) {
+          const nextIdx = currentLevelIdx + 1;
+          if (Chompers.LEVELS[nextIdx].isBoss) {
+            startCutscene('boss', () => loadStage(nextIdx, false));
+          } else {
+            loadStage(nextIdx, false);
+          }
+        } else {
+          // Campaign Victory!
+          startCutscene('victory', () => showTitleScreen());
+        }
+      }
+      return;
+    }
+
+    if (mode !== 'playing') return;
+
+    if (splashCooldown > 0) splashCooldown = Math.max(0, splashCooldown - dt);
+
+    // Water power countdown (non-boss or boss phase 1)
+    if (waterTimer > 0 && !(levelCfg.isBoss && bossPhase === 2)) {
+      waterTimer -= dt;
+      if (waterTimer <= 0) {
+        waterTimer = 0;
+        buckets.forEach((b) => {
+          if (b.state === 'frightened') b.state = 'chase';
+        });
+        if (!levelCfg.isBoss) {
+          Chompers.Audio.setBgm('normal');
+        }
+      }
+      syncHud();
+    }
+
+    updatePlayer(dt);
+    if (mode !== 'playing') return;
+
+    if (levelCfg.isBoss) {
+      updateBoss(dt);
+    } else {
+      updateBuckets(dt);
+    }
+    if (mode !== 'playing') return;
+
+    updateProjectiles(dt);
+  }
+
+  // --- RENDERING ---
+  function drawMaze() {
+    ctx.fillStyle = levelCfg.floorTint;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle arcade grid glow on floor
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < COLS; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * TILE, 0);
+      ctx.lineTo(i * TILE, H);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i * TILE);
+      ctx.lineTo(W, i * TILE);
+      ctx.stroke();
+    }
+
+    // Neon walls
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const ch = grid[r][c];
+        const x = c * TILE;
+        const y = r * TILE;
+        if (ch === '#') {
+          ctx.fillStyle = levelCfg.wallFill;
+          ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+          ctx.strokeStyle = levelCfg.wallColor;
+          ctx.lineWidth = 2;
+          ctx.shadowColor = levelCfg.wallColor;
+          ctx.shadowBlur = 7;
+          ctx.strokeRect(x + 3, y + 3, TILE - 6, TILE - 6);
+          ctx.shadowBlur = 0;
+        } else if (ch === '-') {
+          // Bucket pen neon gate
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 4;
+          ctx.shadowColor = '#f97316';
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.moveTo(x + 2, y + TILE / 2);
+          ctx.lineTo(x + TILE - 2, y + TILE / 2);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else if (ch === '.') {
+          Chompers.Sprites.drawChocolate(ctx, x + TILE / 2, y + TILE / 2);
+        } else if (ch === 'O') {
+          Chompers.Sprites.drawBigChocolate(ctx, x + TILE / 2, y + TILE / 2, elapsedTime);
+        }
+      }
+    }
+  }
+
+  function render() {
+    drawMaze();
+
+    // Bonus treat
+    if (bonusItem) {
+      Chompers.Sprites.drawBonusTreat(ctx, bonusItem.x, bonusItem.y, bonusItem.type, elapsedTime);
+    }
+
+    // Lava puddles
+    for (const p of lavaPuddles) {
+      Chompers.Sprites.drawLavaPuddle(ctx, p, elapsedTime);
+    }
+
+    // Lava drops
+    for (const d of lavaDrops) {
+      Chompers.Sprites.drawLavaDrop(ctx, d, elapsedTime);
+    }
+
+    // Water splashes
+    for (const s of splashes) {
+      Chompers.Sprites.drawWaterSplash(ctx, s, elapsedTime);
+    }
+
+    // Knock-out animation OR normal Weird Guy + enemies
+    if (mode === 'knockout' && knockoutAnim) {
+      Chompers.Sprites.drawLavaPourKnockout(ctx, knockoutAnim, elapsedTime);
+    } else if (player) {
+      const waterActive = waterTimer > 0 || (levelCfg.isBoss && bossPhase === 2);
+      const waterFlashing = !(levelCfg.isBoss && bossPhase === 2) && waterTimer > 0 && waterTimer < 2.2;
+      Chompers.Sprites.drawWeirdGuy(ctx, player.x, player.y, {
+        dir: player.dir,
+        chompPhase: player.chompPhase,
+        waterActive,
+        waterFlashing,
+        invuln: player.invulnTimer > 0,
+        time: elapsedTime
+      });
+    }
+
+    // Buckets
+    for (const b of buckets) {
+      Chompers.Sprites.drawLavaBucket(ctx, b.x, b.y, {
+        type: b.type,
+        state: b.state === 'pen' || b.state === 'exiting' ? 'chase' : b.state,
+        flashing: waterTimer > 0 && waterTimer < 2.2,
+        time: elapsedTime
+      });
+    }
+
+    // Boss
+    if (boss) {
+      const bossFlash = boss.hitFlash > 0 && Math.floor(elapsedTime * 30) % 2 === 0;
+      Chompers.Sprites.drawLavaBucket(ctx, boss.x, boss.y, {
+        type: Chompers.BUCKET_TYPES[0],
+        state: boss.state === 'cooled' ? 'cooled' : (bossFlash ? 'frightened' : 'chase'),
+        flashing: bossFlash,
+        scale: 1.85,
+        isBoss: true,
+        bossHpRatio: boss.hp / boss.maxHp,
+        time: elapsedTime
+      });
+    }
+
+    // Particles
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating score popups
+    for (const ft of floatTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = "900 14px 'Trebuchet MS', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#1e1b24';
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  function loop(ts) {
+    if (!lastFrameTs) lastFrameTs = ts;
+    const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+    lastFrameTs = ts;
+
+    update(dt);
+    render();
+    global.requestAnimationFrame(loop);
+  }
+
+  // --- UI & NAVIGATION ---
+  function showTitleScreen() {
+    mode = 'title';
+    Chompers.Audio.setBgm('none');
+    hideAllOverlays();
+    hideBanner();
+    overlayTitle.classList.remove('hidden');
+    syncHud();
+  }
+
+  function buildStageSelect() {
+    elStageGrid.innerHTML = '';
+    Chompers.LEVELS.forEach((lvl, idx) => {
+      const unlocked = lvl.id <= unlockedStage;
+      const btn = document.createElement('button');
+      btn.className = 'stage-btn';
+      btn.disabled = !unlocked;
+      btn.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="stage-swatch" style="background:${lvl.wallColor};box-shadow:0 0 8px ${lvl.wallColor};"></span>
+          <div>
+            <div class="stage-btn-name">Stage ${lvl.id}: ${lvl.name}${lvl.isBoss ? ' 👑' : ''}</div>
+            <div class="stage-btn-desc">${unlocked ? lvl.subtitle : 'Beat previous stage to unlock'}</div>
+          </div>
+        </div>
+        <span>${unlocked ? '▶' : '🔒'}</span>
+      `;
+      btn.addEventListener('click', () => {
+        Chompers.Audio.sfx.unlock();
+        if (lvl.id === 1) {
+          startCutscene('intro', () => loadStage(0, true));
+        } else if (lvl.isBoss) {
+          startCutscene('boss', () => loadStage(idx, true));
+        } else {
+          loadStage(idx, true);
+        }
+      });
+      elStageGrid.appendChild(btn);
+    });
+  }
+
+  function togglePause() {
+    if (mode === 'playing') {
+      mode = 'paused';
+      overlayPause.classList.remove('hidden');
+    } else if (mode === 'paused') {
+      mode = 'playing';
+      overlayPause.classList.add('hidden');
+    }
+  }
+
+  function updateMuteIcon() {
+    btnMute.textContent = Chompers.Audio.isMuted() ? '🔇' : '🔊';
+  }
+
+  // --- INPUT HANDLERS ---
+  function setDesiredDir(dirKey) {
+    const d = DIRS[dirKey];
+    if (!d || !player) return;
+    player.nextDir = { ...d };
+  }
+
+  global.addEventListener('keydown', (e) => {
+    Chompers.Audio.sfx.unlock();
+    const key = e.key.toLowerCase();
+
+    if (mode === 'cutscene') {
+      if (key === ' ' || key === 'enter' || key === 'arrowright') {
+        e.preventDefault();
+        advanceCutscene();
+      } else if (key === 'escape') {
+        e.preventDefault();
+        finishCutscene();
+      }
+      return;
+    }
+
+    if (key === 'm') {
+      Chompers.Audio.toggleMute();
+      updateMuteIcon();
+      return;
+    }
+
+    if (key === 'p' || key === 'escape') {
+      if (mode === 'playing' || mode === 'paused') {
+        e.preventDefault();
+        togglePause();
+      }
+      return;
+    }
+
+    if (key === 'arrowup' || key === 'w') { e.preventDefault(); setDesiredDir('up'); }
+    else if (key === 'arrowdown' || key === 's') { e.preventDefault(); setDesiredDir('down'); }
+    else if (key === 'arrowleft' || key === 'a') { e.preventDefault(); setDesiredDir('left'); }
+    else if (key === 'arrowright' || key === 'd') { e.preventDefault(); setDesiredDir('right'); }
+    else if (key === ' ' || key === 'z') {
+      e.preventDefault();
+      triggerWaterSplash();
+    }
+  });
+
+  // Swipe controls on canvas frame
+  let touchStartX = 0;
+  let touchStartY = 0;
+  canvasFrame.addEventListener('touchstart', (e) => {
+    Chompers.Audio.sfx.unlock();
+    if (!e.touches.length) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  canvasFrame.addEventListener('touchmove', (e) => {
+    if (!e.touches.length || mode !== 'playing') return;
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    if (Math.hypot(dx, dy) > 22) {
+      if (Math.abs(dx) > Math.abs(dy)) {
+        setDesiredDir(dx > 0 ? 'right' : 'left');
+      } else {
+        setDesiredDir(dy > 0 ? 'down' : 'up');
+      }
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  // On-screen D-Pad + Splash button
+  document.querySelectorAll('.dpad-btn[data-dir]').forEach((btn) => {
+    const dir = btn.getAttribute('data-dir');
+    const handler = (e) => {
+      e.preventDefault();
+      Chompers.Audio.sfx.unlock();
+      setDesiredDir(dir);
+    };
+    btn.addEventListener('pointerdown', handler);
+  });
+
+  btnTouchSplash.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    Chompers.Audio.sfx.unlock();
+    triggerWaterSplash();
+  });
+
+  // Auto-show touch controls on touch devices, plus manual HUD toggle
+  const isTouchDevice = ('ontouchstart' in global) || (navigator.maxTouchPoints > 0);
+  if (isTouchDevice) {
+    elTouchControls.classList.remove('hidden');
+    btnDpadToggle.classList.add('active');
+  }
+  btnDpadToggle.addEventListener('click', () => {
+    elTouchControls.classList.toggle('hidden');
+    btnDpadToggle.classList.toggle('active', !elTouchControls.classList.contains('hidden'));
+  });
+
+  // Buttons
+  document.getElementById('btn-start-campaign').addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    startCutscene('intro', () => loadStage(0, true));
+  });
+
+  document.getElementById('btn-stage-select').addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    buildStageSelect();
+    overlayTitle.classList.add('hidden');
+    overlayStages.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-stages-back').addEventListener('click', () => {
+    overlayStages.classList.add('hidden');
+    overlayTitle.classList.remove('hidden');
+  });
+
+  btnMute.addEventListener('click', () => {
+    Chompers.Audio.toggleMute();
+    updateMuteIcon();
+  });
+
+  btnPause.addEventListener('click', () => togglePause());
+  document.getElementById('btn-resume').addEventListener('click', () => togglePause());
+  document.getElementById('btn-restart-stage').addEventListener('click', () => {
+    overlayPause.classList.add('hidden');
+    loadStage(currentLevelIdx, false);
+  });
+  document.getElementById('btn-quit-title').addEventListener('click', () => showTitleScreen());
+
+  document.getElementById('btn-retry-stage').addEventListener('click', () => {
+    lives = 3;
+    loadStage(currentLevelIdx, false);
+  });
+  document.getElementById('btn-go-title').addEventListener('click', () => showTitleScreen());
+
+  btnComicNext.addEventListener('click', () => advanceCutscene());
+  btnComicSkip.addEventListener('click', () => finishCutscene());
+
+  // --- INIT ---
+  document.getElementById('title-hero-art').innerHTML = Chompers.Comics.renderTitleHeroSvg();
+  updateMuteIcon();
+  // Preload Stage 1 visual behind title screen so canvas looks vibrant immediately
+  grid = Chompers.LEVELS[0].map.map((row) => row.split(''));
+  syncHud();
+  global.requestAnimationFrame(loop);
+})(window);

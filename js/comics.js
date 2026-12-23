@@ -1,0 +1,271 @@
+/* ============================================================================
+ * My Chompers Are Ready! — Authentic Weird Guy Comics SVG Cutscenes
+ * Faithful to superbear1859/weird-guy-comics (oval head, floating V-eyebrows,
+ * bean torso, stick limbs, jagged chompers, bold ink & paper panels)
+ * ============================================================================ */
+(function (global) {
+  'use strict';
+
+  const Chompers = (global.Chompers = global.Chompers || {});
+  const INK = '#1E1B24';
+  const PAPER = '#FFFEFA';
+  const FONT = "'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', cursive, sans-serif";
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function svgMultiText(x, y, lines, opts = {}) {
+    const { size = 20, fill = INK, weight = '800', lineHeight = size * 1.16 } = opts;
+    const arr = Array.isArray(lines) ? lines : [String(lines)];
+    const startY = y - ((arr.length - 1) * lineHeight) / 2;
+    return arr.map((line, i) =>
+      `<text x="${x}" y="${(startY + i * lineHeight).toFixed(1)}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="middle">${esc(line)}</text>`
+    ).join('');
+  }
+
+  function speechBubble({ cx, cy, rx, ry, tailX, tailY, lines, fontSize = 19, spiky = false, fill = '#FFFFFF' }) {
+    let shape = '';
+    if (spiky) {
+      const spikes = 16;
+      const pts = [];
+      for (let i = 0; i < spikes * 2; i++) {
+        const a = (i / (spikes * 2)) * Math.PI * 2;
+        const m = i % 2 === 0 ? 1.12 : 0.88;
+        pts.push(`${(Math.cos(a) * rx * m).toFixed(1)},${(Math.sin(a) * ry * m).toFixed(1)}`);
+      }
+      const dx = tailX - cx;
+      const dy = tailY - cy;
+      const ang = Math.atan2(dy, dx);
+      const tail = `<path d="M ${(Math.cos(ang - 0.25) * rx * 0.7).toFixed(1)} ${(Math.sin(ang - 0.25) * ry * 0.7).toFixed(1)} L ${dx.toFixed(1)} ${dy.toFixed(1)} L ${(Math.cos(ang + 0.25) * rx * 0.7).toFixed(1)} ${(Math.sin(ang + 0.25) * ry * 0.7).toFixed(1)}" fill="${fill}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>`;
+      shape = `${tail}<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>`;
+    } else {
+      const dx = tailX - cx;
+      const dy = tailY - cy;
+      const ang = Math.atan2(dy, dx);
+      const b1x = Math.cos(ang - 0.24) * rx * 0.82;
+      const b1y = Math.sin(ang - 0.24) * ry * 0.82;
+      const b2x = Math.cos(ang + 0.24) * rx * 0.82;
+      const b2y = Math.sin(ang + 0.24) * ry * 0.82;
+      shape = `
+        <path d="M ${b1x.toFixed(1)} ${b1y.toFixed(1)} L ${dx.toFixed(1)} ${dy.toFixed(1)} L ${b2x.toFixed(1)} ${b2y.toFixed(1)}" fill="${fill}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+        <ellipse cx="0" cy="0" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${INK}" stroke-width="3.2"/>
+        <path d="M ${(b1x * 0.92).toFixed(1)} ${(b1y * 0.92).toFixed(1)} L ${(dx * 0.76).toFixed(1)} ${(dy * 0.76).toFixed(1)} L ${(b2x * 0.92).toFixed(1)} ${(b2y * 0.92).toFixed(1)} Z" fill="${fill}"/>
+      `;
+    }
+    return `<g transform="translate(${cx} ${cy})">${shape}${svgMultiText(0, 6, lines, { size: fontSize })}</g>`;
+  }
+
+  // Canonical Weird Guy from superbear1859/weird-guy-comics/assets/comic-kit.js
+  function weirdGuySvg({ x = 240, y = 260, scale = 1, rot = 0, eyes = 'normal', mouth = 'chomp', arms = 'out', waterAura = false }) {
+    const torso = `<path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`;
+    const legs = `<path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
+    let armSvg = `<path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    if (arms === 'up') {
+      armSvg = `<path d="M -11 12 L -50 -20 M 11 12 L 50 -16" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    } else if (arms === 'water') {
+      armSvg = `<path d="M -11 14 L -48 22 M 11 14 L 54 6" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+        <g transform="translate(66 4)">
+          <path d="M -18 -14 L 18 -14 L 14 20 L -14 20 Z" fill="#0284C7" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+          <ellipse cx="0" cy="-14" rx="18" ry="6" fill="#7DD3FC" stroke="${INK}" stroke-width="2.8"/>
+          <path d="M 16 -12 Q 42 -26 56 -6 Q 38 -8 24 -2 Z" fill="#38BDF8" stroke="${INK}" stroke-width="2.2"/>
+        </g>`;
+    }
+
+    const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
+    const eyebrows = `<path d="M -25 -108 L 0 -70 L 25 -108" fill="none" stroke="${INK}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+    let eyeSvg = `<path d="M -12 -75 L -11 -56 M 12 -75 L 13 -56" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    if (eyes === 'wide') {
+      eyeSvg = `<circle cx="-13" cy="-65" r="7" fill="#FFF" stroke="${INK}" stroke-width="3"/><circle cx="-13" cy="-65" r="3" fill="${INK}"/><circle cx="13" cy="-65" r="7" fill="#FFF" stroke="${INK}" stroke-width="3"/><circle cx="13" cy="-65" r="3" fill="${INK}"/>`;
+    }
+
+    let mouthSvg = `<ellipse cx="0" cy="-36" rx="12" ry="17" fill="${INK}"/>`;
+    if (mouth === 'chomp') {
+      mouthSvg = `<ellipse cx="0" cy="-34" rx="22" ry="24" fill="${INK}"/><path d="M -16 -46 L -8 -36 L 0 -46 L 8 -36 L 16 -46" fill="#FFF"/>`;
+    } else if (mouth === 'smug') {
+      mouthSvg = `<path d="M -16 -40 Q 0 -22 16 -40" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>`;
+    } else if (mouth === 'yell') {
+      mouthSvg = `<ellipse cx="0" cy="-34" rx="15" ry="20" fill="${INK}"/><ellipse cx="0" cy="-24" rx="8" ry="6" fill="#DC2626"/>`;
+    }
+
+    const aura = waterAura
+      ? `<circle cx="0" cy="-10" r="92" fill="#BAE6FD" opacity="0.45" stroke="#0284C7" stroke-width="3" stroke-dasharray="10 6"/>`
+      : '';
+
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
+      ${aura}${legs}${torso}${armSvg}${head}${eyebrows}${eyeSvg}${mouthSvg}
+    </g>`;
+  }
+
+  function lavaBucketSvg({ x = 380, y = 260, scale = 1, rot = 0, color = '#F97316', crown = false, obsidian = false }) {
+    const bodyFill = obsidian ? '#475569' : '#94A3B8';
+    const topFill = obsidian ? '#1E1B4B' : color;
+    const crownSvg = crown
+      ? `<path d="M -30 -50 L -36 -82 L -12 -64 L 0 -88 L 12 -64 L 36 -82 L 30 -50 Z" fill="#FBBF24" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>`
+      : '';
+    const faceSvg = obsidian
+      ? `<path d="M -22 -4 L -8 10 M -8 -4 L -22 10 M 8 -4 L 22 10 M 22 -4 L 8 10" stroke="#E2E8F0" stroke-width="3.6" stroke-linecap="round"/>
+         <path d="M -16 26 Q 0 18 16 26" fill="none" stroke="#E2E8F0" stroke-width="3.2" stroke-linecap="round"/>`
+      : `<circle cx="-16" cy="4" r="9" fill="#FFF" stroke="${INK}" stroke-width="3"/><circle cx="-15" cy="5" r="4" fill="${INK}"/>
+         <circle cx="16" cy="4" r="9" fill="#FFF" stroke="${INK}" stroke-width="3"/><circle cx="15" cy="5" r="4" fill="${INK}"/>
+         <path d="M -28 -10 L -6 -2 M 28 -10 L 6 -2" stroke="#FDE047" stroke-width="4.2" stroke-linecap="round"/>
+         <path d="M -18 26 Q 0 14 18 26" fill="none" stroke="#FDE047" stroke-width="3.6" stroke-linecap="round"/>`;
+    const steam = obsidian
+      ? `<path d="M -20 -66 Q -28 -86 -16 -104 M 18 -66 Q 26 -86 14 -104" fill="none" stroke="#94A3B8" stroke-width="3.2" stroke-linecap="round"/>`
+      : `<circle cx="-24" cy="-24" r="7" fill="${color}" stroke="${INK}" stroke-width="2.4"/>
+         <circle cx="26" cy="-18" r="6" fill="${color}" stroke="${INK}" stroke-width="2.4"/>`;
+
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
+      <path d="M -44 -32 A 44 34 0 0 1 44 -32" fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+      <path d="M -46 -32 L 46 -32 L 36 48 L -36 48 Z" fill="${bodyFill}" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+      <ellipse cx="0" cy="-32" rx="46" ry="16" fill="${topFill}" stroke="${INK}" stroke-width="3.6"/>
+      ${!obsidian ? `<ellipse cx="0" cy="-33" rx="28" ry="8" fill="#FDE047" opacity="0.85"/>` : ''}
+      ${steam}${crownSvg}${faceSvg}
+    </g>`;
+  }
+
+  function chocolateBarSvg(x, y, scale = 1, rot = 0, big = false) {
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
+      ${big ? `<circle cx="0" cy="0" r="42" fill="#BAE6FD" opacity="0.5"/>` : ''}
+      <rect x="-32" y="-20" width="64" height="40" rx="6" fill="#7C3F1D" stroke="${INK}" stroke-width="3.4"/>
+      <rect x="-24" y="-12" width="14" height="10" rx="2" fill="#A1562A"/>
+      <rect x="-6" y="-12" width="14" height="10" rx="2" fill="#A1562A"/>
+      <rect x="-24" y="2" width="14" height="10" rx="2" fill="#A1562A"/>
+      <rect x="-6" y="2" width="14" height="10" rx="2" fill="#A1562A"/>
+      ${big ? `<rect x="12" y="-19" width="19" height="38" rx="3" fill="#38BDF8" stroke="${INK}" stroke-width="2.6"/>` : ''}
+    </g>`;
+  }
+
+  function foldingChairSvg(x, y, scale = 0.45) {
+    return `<g transform="translate(${x} ${y}) scale(${scale})">
+      <g stroke="#475569" stroke-width="6" stroke-linecap="round">
+        <line x1="-82" y1="0" x2="-22" y2="88"/><line x1="-18" y1="0" x2="-88" y2="88"/>
+        <line x1="18" y1="0" x2="88" y2="88"/><line x1="82" y1="0" x2="22" y2="88"/>
+      </g>
+      <rect x="-112" y="-8" width="224" height="15" rx="6" fill="#60A5FA" stroke="${INK}" stroke-width="4"/>
+    </g>`;
+  }
+
+  function wrapComicPanel(inner, bg = PAPER) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 470" width="100%" height="100%">
+      <defs>
+        <pattern id="wg_dots" width="16" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="4" cy="4" r="1.2" fill="#94A3B8" opacity="0.22"/>
+        </pattern>
+      </defs>
+      <rect x="0" y="0" width="560" height="470" fill="${bg}"/>
+      <rect x="10" y="10" width="540" height="450" fill="url(#wg_dots)"/>
+      <line x1="10" y1="395" x2="550" y2="395" stroke="${INK}" stroke-width="3.2"/>
+      ${inner}
+      <rect x="10" y="10" width="540" height="450" rx="6" fill="none" stroke="${INK}" stroke-width="4.4"/>
+    </svg>`;
+  }
+
+  // --- CUTSCENE SCRIPTS ---
+  const CUTSCENES = {
+    intro: {
+      title: 'WEIRD GUY COMICS · INTRO',
+      panels: [
+        wrapComicPanel(`
+          ${chocolateBarSvg(385, 355, 0.9, -12, false)}
+          ${chocolateBarSvg(440, 365, 0.9, 8, false)}
+          ${chocolateBarSvg(412, 325, 1.05, 4, true)}
+          ${weirdGuySvg({ x: 165, y: 300, scale: 0.98, mouth: 'chomp', arms: 'up' })}
+          ${speechBubble({
+            cx: 280, cy: 98, rx: 205, ry: 62, tailX: 195, tailY: 200, spiky: true, fill: '#FEF9C3',
+            lines: ['WHOA!! FREE CHOCOLATES!!', 'MY CHOMPERS ARE READY!!'], fontSize: 20
+          })}
+        `),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 130, y: 305, scale: 0.9, eyes: 'wide', mouth: 'yell', arms: 'up' })}
+          ${lavaBucketSvg({ x: 350, y: 315, scale: 0.95, rot: -10, color: '#EF4444' })}
+          ${lavaBucketSvg({ x: 455, y: 330, scale: 0.82, rot: 8, color: '#F97316' })}
+          ${speechBubble({
+            cx: 355, cy: 96, rx: 175, ry: 58, tailX: 355, tailY: 235, spiky: true, fill: '#FEE2E2',
+            lines: ['NOT SO FAST, WEIRD GUY!!', "WE'RE POURING LAVA ON YOU!!"], fontSize: 18
+          })}
+        `, '#FFF7ED'),
+        wrapComicPanel(`
+          ${chocolateBarSvg(295, 290, 1.15, -14, true)}
+          ${weirdGuySvg({ x: 155, y: 300, scale: 0.95, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${lavaBucketSvg({ x: 445, y: 325, scale: 0.85, rot: 14, color: '#7DD3FC', obsidian: true })}
+          ${speechBubble({
+            cx: 290, cy: 96, rx: 215, ry: 60, tailX: 185, tailY: 205, fill: '#E0F2FE',
+            lines: ['BIG CHOCOLATES GIVE ME WATER!!', 'BUMP OR PRESS SPACE TO SPLASH!!'], fontSize: 18
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    boss: {
+      title: 'WEIRD GUY COMICS · FINAL BOSS',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 340, y: 285, scale: 1.48, rot: -4, color: '#EF4444', crown: true })}
+          ${weirdGuySvg({ x: 115, y: 320, scale: 0.78, eyes: 'wide', mouth: 'yell' })}
+          ${speechBubble({
+            cx: 285, cy: 88, rx: 210, ry: 56, tailX: 330, tailY: 175, spiky: true, fill: '#FEE2E2',
+            lines: ['ENOUGH!! BOW BEFORE', 'KING LAVA BUCKET!!'], fontSize: 21
+          })}
+        `, '#FEF2F2'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 200, y: 300, scale: 1.0, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${chocolateBarSvg(395, 345, 1.1, 10, true)}
+          ${speechBubble({
+            cx: 285, cy: 96, rx: 222, ry: 62, tailX: 215, tailY: 200, fill: '#FEF9C3',
+            lines: ['PHASE 1: EAT THE CHOCOLATES!', 'PHASE 2: BLAST HIM WITH WATER!!'], fontSize: 18
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    victory: {
+      title: 'WEIRD GUY COMICS · VICTORY!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 300, scale: 1.35, color: '#1E1B4B', crown: true, obsidian: true })}
+          ${weirdGuySvg({ x: 145, y: 305, scale: 0.92, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 350, cy: 94, rx: 175, ry: 54, tailX: 365, tailY: 200, fill: '#F1F5F9',
+            lines: ['WHOA... NOOO!!', "I'M SOLID OBSIDIAN NOW?!"], fontSize: 19
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${foldingChairSvg(455, 355, 0.45)}
+          ${chocolateBarSvg(140, 365, 0.9, -8, false)}
+          ${chocolateBarSvg(205, 365, 0.9, 6, true)}
+          ${chocolateBarSvg(280, 365, 0.9, -5, false)}
+          ${chocolateBarSvg(345, 365, 0.9, 10, true)}
+          ${weirdGuySvg({ x: 245, y: 270, scale: 0.96, mouth: 'chomp', arms: 'up' })}
+          ${speechBubble({
+            cx: 280, cy: 88, rx: 210, ry: 56, tailX: 255, tailY: 175, spiky: true, fill: '#FEF9C3',
+            lines: ['CHOMP! MUNCH! VICTORY!!', 'ALL THE CHOCOLATES ARE MINE!!'], fontSize: 19
+          })}
+        `, '#FEFCE8'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 280, y: 295, scale: 1.05, mouth: 'smug', arms: 'up' })}
+          ${speechBubble({
+            cx: 280, cy: 95, rx: 220, ry: 58, tailX: 280, tailY: 195, fill: '#DCFCE7',
+            lines: ['YOU BEAT THE CAMPAIGN!!', 'MY CHOMPERS ARE ALWAYS READY!'], fontSize: 19
+          })}
+        `, '#F0FDF4')
+      ]
+    }
+  };
+
+  function renderTitleHeroSvg() {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 165" width="100%" height="100%">
+      ${lavaBucketSvg({ x: 64, y: 98, scale: 0.68, rot: 8, color: '#EF4444' })}
+      ${weirdGuySvg({ x: 174, y: 102, scale: 0.66, mouth: 'chomp', arms: 'water', waterAura: true })}
+      ${chocolateBarSvg(284, 96, 0.85, -10, true)}
+    </svg>`;
+  }
+
+  Chompers.Comics = {
+    CUTSCENES,
+    renderTitleHeroSvg
+  };
+})(window);

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Chompers Are Ready! — A Weird Guy Arcade Game</title>
+  <meta name="description" content="Pac-Man-style neon arcade game starring The Weird Guy! Eat chocolates, grab big chocolates for Water Power, splash chasing lava buckets, and defeat King Lava Bucket!" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070812'/%3E%3Cellipse cx='32' cy='35' rx='18' ry='20' fill='%23fff' stroke='%231e1b24' stroke-width='3'/%3E%3Cpath d='M18 11 L32 24 L46 11' fill='none' stroke='%23fde047' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M25 25 L26 33 M39 25 L38 33' stroke='%231e1b24' stroke-width='3.5' stroke-linecap='round'/%3E%3Cellipse cx='32' cy='43' rx='10' ry='8' fill='%231e1b24'/%3E%3Cpath d='M24 38 L28 43 L32 38 L36 43 L40 38' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Arcade HUD -->
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <span class="hud-title">MY CHOMPERS ARE READY!</span>
+        <span id="stage-label" class="hud-stage">STAGE 1 · CHOCOLATE ALLEY</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">SCORE</span>
+          <span id="score-val" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">HIGH</span>
+          <span id="highscore-val" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">LIVES</span>
+          <span id="lives-val" class="stat-value lives-icons"></span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-dpad-toggle" class="icon-btn" title="Toggle On-Screen D-Pad" aria-label="Toggle On-Screen D-Pad">🕹️</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause (P)" aria-label="Pause">⏸️</button>
+      </div>
+    </header>
+
+    <!-- Water Power / Boss HP Status Strip -->
+    <div id="status-strip" class="status-strip">
+      <div id="water-meter-wrap" class="meter-wrap hidden">
+        <span class="meter-label">💧 WATER POWER</span>
+        <div class="meter-track">
+          <div id="water-meter-fill" class="meter-fill water-fill"></div>
+        </div>
+        <span id="water-hint" class="meter-hint">SPACE / SPLASH!</span>
+      </div>
+      <div id="boss-meter-wrap" class="meter-wrap hidden">
+        <span id="boss-phase-label" class="meter-label boss-label">👑 KING LAVA BUCKET</span>
+        <div class="meter-track">
+          <div id="boss-meter-fill" class="meter-fill boss-fill"></div>
+        </div>
+        <span id="boss-hp-text" class="meter-hint">PHASE 1: EAT CHOCOLATES!</span>
+      </div>
+      <div id="choco-counter-wrap" class="choco-counter">
+        <span>🍫 <strong id="choco-left">0</strong> left</span>
+      </div>
+    </div>
+
+    <!-- Main Arcade Playfield Container -->
+    <main class="stage-container">
+      <div class="canvas-frame" id="canvas-frame">
+        <canvas id="game-canvas" width="630" height="630" aria-label="My Chompers Are Ready game board"></canvas>
+
+        <!-- Floating Banner (READY!, STAGE CLEAR!, PHASE 2!) -->
+        <div id="stage-banner" class="stage-banner hidden">
+          <div id="stage-banner-title" class="banner-title">READY!</div>
+          <div id="stage-banner-sub" class="banner-sub">GET THOSE CHOCOLATES!</div>
+        </div>
+
+        <!-- Title Screen Overlay -->
+        <div id="overlay-title" class="overlay-screen">
+          <div class="title-card">
+            <div class="title-badge">THE WEIRD GUY ARCADE</div>
+            <h1 class="neon-logo">MY CHOMPERS<br />ARE READY!</h1>
+            <div id="title-hero-art" class="title-hero-art"></div>
+            <p class="title-tagline">
+              Eat chocolates! Grab <strong>Big Chocolates</strong> for <strong>Water Power</strong>,
+              bump or <strong>Splash</strong> chasing <strong>Lava Buckets</strong>, and defeat <strong>King Lava Bucket</strong>!
+            </p>
+            <div class="title-buttons">
+              <button id="btn-start-campaign" class="arcade-btn primary">▶ START CAMPAIGN</button>
+              <button id="btn-stage-select" class="arcade-btn secondary">🗺️ STAGE SELECT</button>
+            </div>
+            <div class="controls-legend">
+              <span><strong>Move:</strong> Arrows / WASD / Swipe</span>
+              <span><strong>Water Splash:</strong> Space / Splash Button</span>
+              <span><strong>Pause:</strong> P · <strong>Mute:</strong> M</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Select Overlay -->
+        <div id="overlay-stages" class="overlay-screen hidden">
+          <div class="modal-card">
+            <h2 class="modal-title">STAGE SELECT</h2>
+            <p class="modal-sub">Beat stages to unlock them in campaign order!</p>
+            <div id="stage-grid" class="stage-grid"></div>
+            <div class="modal-actions">
+              <button id="btn-stages-back" class="arcade-btn secondary">← BACK</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="overlay-pause" class="overlay-screen hidden">
+          <div class="modal-card compact">
+            <h2 class="modal-title">PAUSED</h2>
+            <div class="modal-actions vertical">
+              <button id="btn-resume" class="arcade-btn primary">▶ RESUME</button>
+              <button id="btn-restart-stage" class="arcade-btn secondary">↻ RESTART STAGE</button>
+              <button id="btn-quit-title" class="arcade-btn danger">🏠 TITLE SCREEN</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="overlay-gameover" class="overlay-screen hidden">
+          <div class="modal-card compact">
+            <h2 class="modal-title danger-text">TOASTED!</h2>
+            <p id="gameover-msg" class="modal-sub">The lava buckets got your chompers!</p>
+            <div class="score-summary">
+              <div><span>SCORE</span><strong id="go-score">0</strong></div>
+              <div><span>HIGH SCORE</span><strong id="go-high">0</strong></div>
+            </div>
+            <div class="modal-actions vertical">
+              <button id="btn-retry-stage" class="arcade-btn primary">🔥 RETRY STAGE</button>
+              <button id="btn-go-title" class="arcade-btn secondary">🏠 TITLE SCREEN</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comic-Strip Cutscene Overlay (Weird Guy Comics paper-and-ink style) -->
+        <div id="overlay-cutscene" class="overlay-screen cutscene-screen hidden">
+          <div class="comic-modal">
+            <div class="comic-topbar">
+              <span id="comic-episode-label" class="comic-episode">WEIRD GUY COMICS · INTRO</span>
+              <span id="comic-panel-counter" class="comic-counter">PANEL 1 / 3</span>
+              <button id="btn-comic-skip" class="comic-skip-btn">SKIP ⏭</button>
+            </div>
+            <div id="comic-svg-host" class="comic-svg-host"></div>
+            <div class="comic-footer">
+              <button id="btn-comic-next" class="comic-next-btn">NEXT PANEL ▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile / Touch Controls (Auto-shown on touch devices or toggled via HUD) -->
+    <section id="touch-controls" class="touch-controls hidden" aria-label="Touch Controls">
+      <div class="dpad">
+        <button class="dpad-btn up" data-dir="up" aria-label="Up">▲</button>
+        <button class="dpad-btn left" data-dir="left" aria-label="Left">◀</button>
+        <button class="dpad-btn center" disabled aria-hidden="true">●</button>
+        <button class="dpad-btn right" data-dir="right" aria-label="Right">▶</button>
+        <button class="dpad-btn down" data-dir="down" aria-label="Down">▼</button>
+      </div>
+      <div class="splash-pad">
+        <button id="btn-touch-splash" class="splash-btn" aria-label="Water Splash">
+          <span class="splash-icon">💧</span>
+          <span class="splash-text">SPLASH!</span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      Featuring <strong>The Weird Guy</strong> from
+      <a href="https://github.com/superbear1859/weird-guy-comics" target="_blank" rel="noopener">weird-guy-comics</a>
+      · Swipe or use Arrow Keys / WASD + Space
+    </footer>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/comics.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
