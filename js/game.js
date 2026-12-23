@@ -420,46 +420,62 @@
       player.invulnTimer = Math.max(0, player.invulnTimer - dt);
     }
 
-    const step = player.speed * dt;
+    let remaining = player.speed * dt;
     const tile = posToTile(player.x, player.y);
     const center = tileCenter(tile.c, tile.r);
-    const distToCenter = Math.hypot(player.x - center.x, player.y - center.y);
 
-    // Instant 180 reversal
+    // 1. Instant 180-degree reversal anywhere in a corridor
     if (player.nextDir.x === -player.dir.x && player.nextDir.y === -player.dir.y) {
       player.dir = { ...player.nextDir };
-    } else if (
-      (player.nextDir.x !== player.dir.x || player.nextDir.y !== player.dir.y) &&
-      distToCenter <= Math.max(4.5, step + 2)
-    ) {
-      const nc = tile.c + player.nextDir.x;
-      const nr = tile.r + player.nextDir.y;
-      if (!isWall(nc, nr, false)) {
-        player.x = center.x;
-        player.y = center.y;
-        player.dir = { ...player.nextDir };
+    }
+
+    // 2. Generous cornering assist (12px window around open intersections!)
+    const wantsTurn = player.nextDir.x !== player.dir.x || player.nextDir.y !== player.dir.y;
+    if (wantsTurn) {
+      const canTurnHere = !isWall(tile.c + player.nextDir.x, tile.r + player.nextDir.y, false);
+      if (canTurnHere) {
+        const alongOffset = (player.x - center.x) * player.dir.x + (player.y - center.y) * player.dir.y;
+        const distToCenter = Math.abs(alongOffset);
+        // Either already within generous 12px cornering window, OR this frame crosses center
+        const crossesCenter = alongOffset < 0 && (-alongOffset) <= remaining;
+        if (distToCenter <= 12 || crossesCenter) {
+          if (crossesCenter) {
+            remaining = Math.max(0, remaining - (-alongOffset));
+          }
+          player.x = center.x;
+          player.y = center.y;
+          player.dir = { ...player.nextDir };
+        }
       }
     }
 
-    // Move forward if next tile is not a wall
-    const nextX = player.x + player.dir.x * step;
-    const nextY = player.y + player.dir.y * step;
-    const aheadC = Math.floor((nextX + player.dir.x * (TILE * 0.42)) / TILE);
-    const aheadR = Math.floor((nextY + player.dir.y * (TILE * 0.42)) / TILE);
+    // 3. Smooth forward movement with zero wall-overshoot stutter
+    const curTile = posToTile(player.x, player.y);
+    const curCenter = tileCenter(curTile.c, curTile.r);
+    const wallAhead = isWall(curTile.c + player.dir.x, curTile.r + player.dir.y, false);
 
-    if (!isWall(aheadC, aheadR, false)) {
-      player.x = nextX;
-      player.y = nextY;
-      // Gently align perpendicular axis to corridor center
+    if (wallAhead) {
+      // Glide cleanly up to tile center and stop without bouncing
+      const distAhead = (curCenter.x - player.x) * player.dir.x + (curCenter.y - player.y) * player.dir.y;
+      if (distAhead > 0.5) {
+        const move = Math.min(remaining, distAhead);
+        player.x += player.dir.x * move;
+        player.y += player.dir.y * move;
+        player.chompPhase += dt * 18;
+      } else {
+        player.x = curCenter.x;
+        player.y = curCenter.y;
+      }
+    } else {
+      player.x += player.dir.x * remaining;
+      player.y += player.dir.y * remaining;
+      // Keep cleanly centered on the corridor axis
       if (player.dir.x !== 0) {
-        player.y += (center.y - player.y) * Math.min(1, dt * 16);
+        player.y += (curCenter.y - player.y) * Math.min(1, dt * 28);
       } else if (player.dir.y !== 0) {
-        player.x += (center.x - player.x) * Math.min(1, dt * 16);
+        player.x += (curCenter.x - player.x) * Math.min(1, dt * 28);
       }
       player.chompPhase += dt * 18;
-    } else {
-      player.x = center.x;
-      player.y = center.y;
     }
 
     // Side tunnel wrap
@@ -1226,6 +1242,15 @@
   }
 
   // --- INPUT HANDLERS ---
+  const heldDirs = [];
+  function keyToDir(key) {
+    if (key === 'arrowup' || key === 'w') return 'up';
+    if (key === 'arrowdown' || key === 's') return 'down';
+    if (key === 'arrowleft' || key === 'a') return 'left';
+    if (key === 'arrowright' || key === 'd') return 'right';
+    return null;
+  }
+
   function setDesiredDir(dirKey) {
     const d = DIRS[dirKey];
     if (!d || !player) return;
@@ -1261,14 +1286,31 @@
       return;
     }
 
-    if (key === 'arrowup' || key === 'w') { e.preventDefault(); setDesiredDir('up'); }
-    else if (key === 'arrowdown' || key === 's') { e.preventDefault(); setDesiredDir('down'); }
-    else if (key === 'arrowleft' || key === 'a') { e.preventDefault(); setDesiredDir('left'); }
-    else if (key === 'arrowright' || key === 'd') { e.preventDefault(); setDesiredDir('right'); }
-    else if (key === ' ' || key === 'z') {
+    const dir = keyToDir(key);
+    if (dir) {
+      e.preventDefault();
+      const idx = heldDirs.indexOf(dir);
+      if (idx !== -1) heldDirs.splice(idx, 1);
+      heldDirs.push(dir);
+      setDesiredDir(dir);
+    } else if (key === ' ' || key === 'z') {
       e.preventDefault();
       triggerWaterSplash();
     }
+  });
+
+  global.addEventListener('keyup', (e) => {
+    const dir = keyToDir(e.key.toLowerCase());
+    if (!dir) return;
+    const idx = heldDirs.indexOf(dir);
+    if (idx !== -1) heldDirs.splice(idx, 1);
+    if (heldDirs.length > 0) {
+      setDesiredDir(heldDirs[heldDirs.length - 1]);
+    }
+  });
+
+  global.addEventListener('blur', () => {
+    heldDirs.length = 0;
   });
 
   // Swipe controls on canvas frame
@@ -1285,7 +1327,7 @@
     if (!e.touches.length || mode !== 'playing') return;
     const dx = e.touches[0].clientX - touchStartX;
     const dy = e.touches[0].clientY - touchStartY;
-    if (Math.hypot(dx, dy) > 22) {
+    if (Math.hypot(dx, dy) > 14) {
       if (Math.abs(dx) > Math.abs(dy)) {
         setDesiredDir(dx > 0 ? 'right' : 'left');
       } else {
