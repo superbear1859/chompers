@@ -65,10 +65,13 @@
   const btnDpadToggle = document.getElementById('btn-dpad-toggle');
   const elTouchControls = document.getElementById('touch-controls');
   const btnTouchSplash = document.getElementById('btn-touch-splash');
+  const btnContinue = document.getElementById('btn-continue');
 
   // --- PERSISTENCE ---
+  const SAVE_KEY = 'chompers_run_v1';
   let highScore = 0;
   let unlockedStage = 1;
+  let autoSaveTimer = 0;
   try {
     highScore = parseInt(localStorage.getItem('chompers_highscore') || '0', 10) || 0;
     unlockedStage = Math.max(1, Math.min(5, parseInt(localStorage.getItem('chompers_unlocked') || '1', 10) || 1));
@@ -79,6 +82,73 @@
       localStorage.setItem('chompers_highscore', String(highScore));
       localStorage.setItem('chompers_unlocked', String(unlockedStage));
     } catch (_) {}
+  }
+
+  function saveRunState() {
+    if (!player || !grid || grid.length !== ROWS) return;
+    if (mode !== 'playing' && mode !== 'paused' && mode !== 'ready') return;
+    try {
+      const payload = {
+        levelIdx: currentLevelIdx,
+        score,
+        lives,
+        totalChocos,
+        chocosLeft,
+        grid: grid.map((row) => row.join('')),
+        player: {
+          x: player.x,
+          y: player.y,
+          dir: player.dir,
+          nextDir: player.nextDir
+        },
+        waterTimer,
+        waterMax,
+        bonusSpawned,
+        bossPhase,
+        bossHp: boss ? boss.hp : null
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function readRunState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (
+        !data ||
+        typeof data.levelIdx !== 'number' ||
+        data.levelIdx < 0 ||
+        data.levelIdx >= Chompers.LEVELS.length ||
+        !Array.isArray(data.grid) ||
+        data.grid.length !== ROWS ||
+        typeof data.lives !== 'number' ||
+        data.lives <= 0
+      ) {
+        return null;
+      }
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearRunState() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch (_) {}
+  }
+
+  function updateContinueButton() {
+    const saved = readRunState();
+    if (saved) {
+      const lvl = Chompers.LEVELS[saved.levelIdx];
+      btnContinue.textContent = `▶ CONTINUE · STAGE ${lvl.id} (${saved.chocosLeft} 🍫)`;
+      btnContinue.classList.remove('hidden');
+    } else {
+      btnContinue.classList.add('hidden');
+    }
   }
 
   // --- GAME STATE ---
@@ -392,6 +462,54 @@
     showBanner(`STAGE ${levelCfg.id}: ${levelCfg.name.toUpperCase()}`, levelCfg.subtitle);
     Chompers.Audio.setBgm(levelCfg.isBoss ? 'boss' : 'normal');
     syncHud();
+    saveRunState();
+  }
+
+  function resumeSavedRun() {
+    const saved = readRunState();
+    if (!saved) {
+      loadStage(0, true);
+      return;
+    }
+    loadStage(saved.levelIdx, false);
+    score = saved.score || 0;
+    lives = saved.lives || STARTING_LIVES;
+    totalChocos = saved.totalChocos || totalChocos;
+    grid = saved.grid.map((row) => row.split(''));
+
+    // Recompute chocosLeft from restored grid to guarantee exact sync
+    let count = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r][c] === '.' || grid[r][c] === 'O') count++;
+      }
+    }
+    chocosLeft = count;
+
+    if (saved.player) {
+      player.x = saved.player.x;
+      player.y = saved.player.y;
+      player.dir = { ...saved.player.dir };
+      player.nextDir = { ...saved.player.nextDir };
+      player.invulnTimer = 2.0;
+    }
+    waterTimer = saved.waterTimer || 0;
+    waterMax = saved.waterMax || levelCfg.waterDuration;
+    bonusSpawned = Boolean(saved.bonusSpawned);
+    bossPhase = saved.bossPhase || 1;
+    if (boss && typeof saved.bossHp === 'number') {
+      boss.hp = Math.max(1, Math.min(boss.maxHp, saved.bossHp));
+    }
+    if (waterTimer > 0 && !levelCfg.isBoss) {
+      buckets.forEach((b) => {
+        if (b.state === 'chase') b.state = 'frightened';
+      });
+      Chompers.Audio.setBgm('water');
+    }
+    readyTimer = 1.25;
+    showBanner('WELCOME BACK!', `STAGE ${levelCfg.id} · ${chocosLeft} CHOCOLATES LEFT`);
+    syncHud();
+    saveRunState();
   }
 
   // --- WATER SPLASH ACTION ---
@@ -492,6 +610,7 @@
         addScore(10);
         Chompers.Audio.sfx.chomp();
         spawnParticles(center.x, center.y, '#a1562a', 4, 55);
+        saveRunState();
         checkChocoMilestones();
       } else if (cell === 'O') {
         grid[cur.r][cur.c] = ' ';
@@ -499,6 +618,7 @@
         addScore(50, center.x, center.y, '#38bdf8');
         activateWaterPower();
         spawnParticles(center.x, center.y, '#38bdf8', 14, 120);
+        saveRunState();
         checkChocoMilestones();
       }
     }
@@ -893,6 +1013,7 @@
     syncHud();
     if (lives <= 0) {
       mode = 'gameover';
+      clearRunState();
       Chompers.Audio.setBgm('none');
       elGoScore.textContent = score.toLocaleString();
       elGoHigh.textContent = highScore.toLocaleString();
@@ -922,6 +1043,7 @@
 
     knockoutAnim = null;
     mode = 'playing';
+    saveRunState();
   }
 
   function completeStage() {
@@ -936,6 +1058,7 @@
     }
 
     if (levelCfg.isBoss) {
+      clearRunState();
       Chompers.Audio.sfx.victory();
       showBanner('KING LAVA BUCKET COOLED!!', 'YOU SAVED THE CHOCOLATES!!');
     } else {
@@ -1002,6 +1125,12 @@
     }
 
     if (mode !== 'playing') return;
+
+    autoSaveTimer += dt;
+    if (autoSaveTimer >= 1.0) {
+      autoSaveTimer = 0;
+      saveRunState();
+    }
 
     if (splashCooldown > 0) splashCooldown = Math.max(0, splashCooldown - dt);
 
@@ -1188,10 +1317,14 @@
 
   // --- UI & NAVIGATION ---
   function showTitleScreen() {
+    if (mode === 'playing' || mode === 'paused') {
+      saveRunState();
+    }
     mode = 'title';
     Chompers.Audio.setBgm('none');
     hideAllOverlays();
     hideBanner();
+    updateContinueButton();
     overlayTitle.classList.remove('hidden');
     syncHud();
   }
@@ -1367,8 +1500,14 @@
   });
 
   // Buttons
+  btnContinue.addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    resumeSavedRun();
+  });
+
   document.getElementById('btn-start-campaign').addEventListener('click', () => {
     Chompers.Audio.sfx.unlock();
+    clearRunState();
     startCutscene('intro', () => loadStage(0, true));
   });
 
@@ -1381,6 +1520,7 @@
 
   document.getElementById('btn-stages-back').addEventListener('click', () => {
     overlayStages.classList.add('hidden');
+    updateContinueButton();
     overlayTitle.classList.remove('hidden');
   });
 
@@ -1406,11 +1546,28 @@
   btnComicNext.addEventListener('click', () => advanceCutscene());
   btnComicSkip.addEventListener('click', () => finishCutscene());
 
+  // Always flush progress on page refresh / tab switch
+  global.addEventListener('beforeunload', () => saveRunState());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveRunState();
+  });
+
   // --- INIT ---
   document.getElementById('title-hero-art').innerHTML = Chompers.Comics.renderTitleHeroSvg();
   updateMuteIcon();
-  // Preload Stage 1 visual behind title screen so canvas looks vibrant immediately
-  grid = Chompers.LEVELS[0].map.map((row) => row.split(''));
+  // Preload saved maze (or Stage 1) behind title screen so progress is visible right away
+  const initialSave = readRunState();
+  if (initialSave) {
+    currentLevelIdx = initialSave.levelIdx;
+    levelCfg = Chompers.LEVELS[currentLevelIdx];
+    grid = initialSave.grid.map((row) => row.split(''));
+    score = initialSave.score || 0;
+    lives = initialSave.lives || STARTING_LIVES;
+    chocosLeft = initialSave.chocosLeft || 0;
+  } else {
+    grid = Chompers.LEVELS[0].map.map((row) => row.split(''));
+  }
+  updateContinueButton();
   syncHud();
   global.requestAnimationFrame(loop);
 })(window);

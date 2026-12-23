@@ -398,6 +398,17 @@ html, body {
   filter: brightness(1.1);
 }
 
+.arcade-btn.continue {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #052e16;
+  border-color: #bbf7d0;
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.55);
+}
+
+.arcade-btn.continue:hover {
+  filter: brightness(1.08);
+}
+
 .arcade-btn.secondary {
   background: rgba(30, 41, 59, 0.9);
   color: #e2e8f0;
