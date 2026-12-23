@@ -66,21 +66,27 @@
   const elTouchControls = document.getElementById('touch-controls');
   const btnTouchSplash = document.getElementById('btn-touch-splash');
   const btnContinue = document.getElementById('btn-continue');
+  const btnMode1p = document.getElementById('btn-mode-1p');
+  const btnMode2p = document.getElementById('btn-mode-2p');
+  const elControlsLegend = document.getElementById('controls-legend');
 
   // --- PERSISTENCE ---
   const SAVE_KEY = 'chompers_run_v1';
   let highScore = 0;
   let unlockedStage = 1;
+  let twoPlayer = false;
   let autoSaveTimer = 0;
   try {
     highScore = parseInt(localStorage.getItem('chompers_highscore') || '0', 10) || 0;
     unlockedStage = Math.max(1, Math.min(Chompers.LEVELS.length, parseInt(localStorage.getItem('chompers_unlocked') || '1', 10) || 1));
+    twoPlayer = localStorage.getItem('chompers_two_player') === '1';
   } catch (_) {}
 
   function saveProgress() {
     try {
       localStorage.setItem('chompers_highscore', String(highScore));
       localStorage.setItem('chompers_unlocked', String(unlockedStage));
+      localStorage.setItem('chompers_two_player', twoPlayer ? '1' : '0');
     } catch (_) {}
   }
 
@@ -90,6 +96,7 @@
     try {
       const payload = {
         levelIdx: currentLevelIdx,
+        twoPlayer,
         score,
         lives,
         totalChocos,
@@ -101,6 +108,12 @@
           dir: player.dir,
           nextDir: player.nextDir
         },
+        player2: player2 ? {
+          x: player2.x,
+          y: player2.y,
+          dir: player2.dir,
+          nextDir: player2.nextDir
+        } : null,
         waterTimer,
         waterMax,
         bonusSpawned,
@@ -145,7 +158,8 @@
     const saved = readRunState();
     if (saved) {
       const lvl = Chompers.LEVELS[saved.levelIdx];
-      btnContinue.textContent = `▶ CONTINUE · STAGE ${lvl.id} (${saved.chocosLeft} 🍫)`;
+      const tag = saved.twoPlayer ? '2P · ' : '';
+      btnContinue.textContent = `▶ CONTINUE · ${tag}STAGE ${lvl.id} (${saved.chocosLeft} 🍫)`;
       btnContinue.classList.remove('hidden');
     } else {
       btnContinue.classList.add('hidden');
@@ -169,6 +183,7 @@
   let levelCfg = Chompers.LEVELS[0];
 
   let player = null;
+  let player2 = null;
   let buckets = [];
   let boss = null;
   let bossPhase = 1;
@@ -176,7 +191,21 @@
   let waterTimer = 0;
   let waterMax = 8;
   let splashCooldown = 0;
+  let splashCooldown2 = 0;
   let bucketCombo = 0;
+
+  function activePlayers() {
+    if (player && player2) return [player, player2];
+    if (player) return [player];
+    return [];
+  }
+
+  function getNearestPlayer(x, y) {
+    if (!player2) return player;
+    const d1 = Math.hypot(player.x - x, player.y - y);
+    const d2 = Math.hypot(player2.x - x, player2.y - y);
+    return d2 < d1 ? player2 : player;
+  }
 
   let bonusItem = null;
   let bonusSpawned = false;
@@ -349,7 +378,7 @@
 
   // --- CUTSCENES ---
   function startCutscene(key, onDone) {
-    const cs = Chompers.Comics.CUTSCENES[key];
+    const cs = Chompers.Comics.getCutscene(key, twoPlayer);
     if (!cs) {
       if (onDone) onDone();
       return;
@@ -409,6 +438,7 @@
     chocosLeft = 0;
 
     let playerSpawn = tileCenter(10, 15);
+    let playerSpawnTile = { c: 10, r: 15 };
     let penTiles = [];
     let gatePos = tileCenter(10, 8);
     let bossSpawn = tileCenter(10, 8);
@@ -421,6 +451,7 @@
           chocosLeft++;
         } else if (ch === 'P') {
           playerSpawn = tileCenter(c, r);
+          playerSpawnTile = { c, r };
           grid[r][c] = ' ';
         } else if (ch === 'B') {
           penTiles.push({ c, r });
@@ -442,12 +473,40 @@
       nextDir: { x: 1, y: 0 },
       speed: levelCfg.playerSpeed * TILE,
       chompPhase: 0,
-      invulnTimer: 0
+      invulnTimer: 0,
+      isPlayer2: false
     };
+
+    if (twoPlayer) {
+      let p2Spawn = playerSpawn;
+      for (const [dc, dr] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const nc = playerSpawnTile.c + dc;
+        const nr = playerSpawnTile.r + dr;
+        if (!isWall(nc, nr, false)) {
+          p2Spawn = tileCenter(nc, nr);
+          break;
+        }
+      }
+      player2 = {
+        x: p2Spawn.x,
+        y: p2Spawn.y,
+        spawnX: p2Spawn.x,
+        spawnY: p2Spawn.y,
+        dir: { x: -1, y: 0 },
+        nextDir: { x: -1, y: 0 },
+        speed: levelCfg.playerSpeed * TILE,
+        chompPhase: 0,
+        invulnTimer: 0,
+        isPlayer2: true
+      };
+    } else {
+      player2 = null;
+    }
 
     waterTimer = 0;
     waterMax = levelCfg.waterDuration;
     splashCooldown = 0;
+    splashCooldown2 = 0;
     bucketCombo = 0;
     bonusItem = null;
     bonusSpawned = false;
@@ -525,6 +584,10 @@
       loadStage(0, true);
       return;
     }
+    if (typeof saved.twoPlayer === 'boolean') {
+      twoPlayer = saved.twoPlayer;
+      syncModeUi();
+    }
     loadStage(saved.levelIdx, false);
     score = saved.score || 0;
     const cap = maxLivesFor(levelCfg);
@@ -547,6 +610,13 @@
       player.dir = { ...saved.player.dir };
       player.nextDir = { ...saved.player.nextDir };
       player.invulnTimer = 2.0;
+    }
+    if (player2 && saved.player2) {
+      player2.x = saved.player2.x;
+      player2.y = saved.player2.y;
+      player2.dir = { ...saved.player2.dir };
+      player2.nextDir = { ...saved.player2.nextDir };
+      player2.invulnTimer = 2.0;
     }
     waterTimer = saved.waterTimer || 0;
     waterMax = saved.waterMax || levelCfg.waterDuration;
@@ -578,7 +648,7 @@
     saveRunState();
   }
 
-  // --- WATER SPLASH ACTION (AUTO-AIM + MANUAL) ---
+  // --- WATER SPLASH ACTION (AUTO-AIM + MANUAL FOR P1 & P2) ---
   function hasLineOfSight(x1, y1, x2, y2) {
     const dist = Math.hypot(x2 - x1, y2 - y1);
     const steps = Math.max(1, Math.ceil(dist / 10));
@@ -592,11 +662,11 @@
     return true;
   }
 
-  function findWaterTarget() {
-    if (!player) return null;
+  function findWaterTarget(shooter = player) {
+    if (!shooter) return null;
     if (levelCfg.isBoss && boss && bossPhase === 2 && boss.state !== 'cooled') {
-      const dist = Math.hypot(boss.x - player.x, boss.y - player.y);
-      if (dist <= TILE * 12 && hasLineOfSight(player.x, player.y, boss.x, boss.y)) {
+      const dist = Math.hypot(boss.x - shooter.x, boss.y - shooter.y);
+      if (dist <= TILE * 12 && hasLineOfSight(shooter.x, shooter.y, boss.x, boss.y)) {
         return { x: boss.x, y: boss.y };
       }
       return null;
@@ -606,8 +676,8 @@
     let bestDist = levelCfg.isBoss ? TILE * 11 : TILE * 8;
     for (const b of buckets) {
       if (b.state !== 'frightened' && b.state !== 'chase') continue;
-      const d = Math.hypot(b.x - player.x, b.y - player.y);
-      if (d < bestDist && hasLineOfSight(player.x, player.y, b.x, b.y)) {
+      const d = Math.hypot(b.x - shooter.x, b.y - shooter.y);
+      if (d < bestDist && hasLineOfSight(shooter.x, shooter.y, b.x, b.y)) {
         bestDist = d;
         best = { x: b.x, y: b.y };
       }
@@ -615,34 +685,38 @@
     return best;
   }
 
-  function fireWaterSplashAt(dx, dy, cooldown = 0.32) {
+  function fireWaterSplashAt(shooter, dx, dy, cooldown = 0.24) {
     const len = Math.hypot(dx, dy) || 1;
     const ux = dx / len;
     const uy = dy / len;
-    splashCooldown = cooldown;
+    if (shooter === player2) splashCooldown2 = cooldown;
+    else splashCooldown = cooldown;
     const speed = 14.5 * TILE;
     splashes.push({
-      x: player.x + ux * 12,
-      y: player.y + uy * 12,
+      x: shooter.x + ux * 12,
+      y: shooter.y + uy * 12,
       vx: ux * speed,
       vy: uy * speed,
       life: 0.72,
       radius: 16
     });
     Chompers.Audio.sfx.waterSplash();
-    spawnParticles(player.x + ux * 14, player.y + uy * 14, '#7dd3fc', 7, 85);
+    spawnParticles(shooter.x + ux * 14, shooter.y + uy * 14, '#7dd3fc', 7, 85);
   }
 
-  function triggerWaterSplash() {
+  function triggerWaterSplash(forP2 = false) {
     if (mode !== 'playing') return;
+    const shooter = forP2 ? player2 : player;
+    if (!shooter) return;
+    const cd = forP2 ? splashCooldown2 : splashCooldown;
     const hasWater = waterTimer > 0 || (levelCfg.isBoss && bossPhase >= 2);
-    if (!hasWater || splashCooldown > 0) return;
+    if (!hasWater || cd > 0) return;
 
-    const target = findWaterTarget();
+    const target = findWaterTarget(shooter);
     if (target) {
-      fireWaterSplashAt(target.x - player.x, target.y - player.y, 0.24);
+      fireWaterSplashAt(shooter, target.x - shooter.x, target.y - shooter.y, 0.24);
     } else {
-      fireWaterSplashAt(player.dir.x, player.dir.y, 0.24);
+      fireWaterSplashAt(shooter, shooter.dir.x, shooter.dir.y, 0.24);
     }
   }
 
@@ -671,75 +745,73 @@
   }
 
   // --- MOVEMENT & AI ---
-  function updatePlayer(dt) {
-    if (player.invulnTimer > 0) {
-      player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+  function updateSinglePlayer(p, dt) {
+    if (!p) return;
+    if (p.invulnTimer > 0) {
+      p.invulnTimer = Math.max(0, p.invulnTimer - dt);
     }
 
-    let remaining = player.speed * (speedTimer > 0 ? 1.32 : 1) * dt;
-    const tile = posToTile(player.x, player.y);
+    let remaining = p.speed * (speedTimer > 0 ? 1.32 : 1) * dt;
+    const tile = posToTile(p.x, p.y);
     const center = tileCenter(tile.c, tile.r);
 
     // 1. Instant 180-degree reversal anywhere in a corridor
-    if (player.nextDir.x === -player.dir.x && player.nextDir.y === -player.dir.y) {
-      player.dir = { ...player.nextDir };
+    if (p.nextDir.x === -p.dir.x && p.nextDir.y === -p.dir.y) {
+      p.dir = { ...p.nextDir };
     }
 
     // 2. Generous cornering assist (12px window around open intersections!)
-    const wantsTurn = player.nextDir.x !== player.dir.x || player.nextDir.y !== player.dir.y;
+    const wantsTurn = p.nextDir.x !== p.dir.x || p.nextDir.y !== p.dir.y;
     if (wantsTurn) {
-      const canTurnHere = !isWall(tile.c + player.nextDir.x, tile.r + player.nextDir.y, false);
+      const canTurnHere = !isWall(tile.c + p.nextDir.x, tile.r + p.nextDir.y, false);
       if (canTurnHere) {
-        const alongOffset = (player.x - center.x) * player.dir.x + (player.y - center.y) * player.dir.y;
+        const alongOffset = (p.x - center.x) * p.dir.x + (p.y - center.y) * p.dir.y;
         const distToCenter = Math.abs(alongOffset);
-        // Either already within generous 12px cornering window, OR this frame crosses center
         const crossesCenter = alongOffset < 0 && (-alongOffset) <= remaining;
         if (distToCenter <= 12 || crossesCenter) {
           if (crossesCenter) {
             remaining = Math.max(0, remaining - (-alongOffset));
           }
-          player.x = center.x;
-          player.y = center.y;
-          player.dir = { ...player.nextDir };
+          p.x = center.x;
+          p.y = center.y;
+          p.dir = { ...p.nextDir };
         }
       }
     }
 
     // 3. Smooth forward movement with zero wall-overshoot stutter
-    const curTile = posToTile(player.x, player.y);
+    const curTile = posToTile(p.x, p.y);
     const curCenter = tileCenter(curTile.c, curTile.r);
-    const wallAhead = isWall(curTile.c + player.dir.x, curTile.r + player.dir.y, false);
+    const wallAhead = isWall(curTile.c + p.dir.x, curTile.r + p.dir.y, false);
 
     if (wallAhead) {
-      // Glide cleanly up to tile center and stop without bouncing
-      const distAhead = (curCenter.x - player.x) * player.dir.x + (curCenter.y - player.y) * player.dir.y;
+      const distAhead = (curCenter.x - p.x) * p.dir.x + (curCenter.y - p.y) * p.dir.y;
       if (distAhead > 0.5) {
         const move = Math.min(remaining, distAhead);
-        player.x += player.dir.x * move;
-        player.y += player.dir.y * move;
-        player.chompPhase += dt * 18;
+        p.x += p.dir.x * move;
+        p.y += p.dir.y * move;
+        p.chompPhase += dt * 18;
       } else {
-        player.x = curCenter.x;
-        player.y = curCenter.y;
+        p.x = curCenter.x;
+        p.y = curCenter.y;
       }
     } else {
-      player.x += player.dir.x * remaining;
-      player.y += player.dir.y * remaining;
-      // Keep cleanly centered on the corridor axis
-      if (player.dir.x !== 0) {
-        player.y += (curCenter.y - player.y) * Math.min(1, dt * 28);
-      } else if (player.dir.y !== 0) {
-        player.x += (curCenter.x - player.x) * Math.min(1, dt * 28);
+      p.x += p.dir.x * remaining;
+      p.y += p.dir.y * remaining;
+      if (p.dir.x !== 0) {
+        p.y += (curCenter.y - p.y) * Math.min(1, dt * 28);
+      } else if (p.dir.y !== 0) {
+        p.x += (curCenter.x - p.x) * Math.min(1, dt * 28);
       }
-      player.chompPhase += dt * 18;
+      p.chompPhase += dt * 18;
     }
 
     // Side tunnel wrap
-    if (player.x < 0) player.x = W - 1;
-    if (player.x >= W) player.x = 1;
+    if (p.x < 0) p.x = W - 1;
+    if (p.x >= W) p.x = 1;
 
     // Collect chocolates
-    const cur = posToTile(player.x, player.y);
+    const cur = posToTile(p.x, p.y);
     if (cur.r >= 0 && cur.r < ROWS && cur.c >= 0 && cur.c < COLS) {
       const cell = grid[cur.r][cur.c];
       if (cell === '.') {
@@ -770,7 +842,7 @@
           if (mr < 0 || mr >= ROWS || mc < 0 || mc >= COLS) continue;
           if (grid[mr][mc] === '.') {
             const mp = tileCenter(mc, mr);
-            if (Math.hypot(player.x - mp.x, player.y - mp.y) <= TILE * 2.3) {
+            if (Math.hypot(p.x - mp.x, p.y - mp.y) <= TILE * 2.3) {
               grid[mr][mc] = ' ';
               chocosLeft--;
               addScore(10);
@@ -785,45 +857,52 @@
     }
 
     // Collect bonus treat
-    if (bonusItem) {
-      bonusItem.life -= dt;
-      if (Math.hypot(player.x - bonusItem.x, player.y - bonusItem.y) < 18) {
-        addScore(bonusItem.points, bonusItem.x, bonusItem.y, '#fbbf24');
-        Chompers.Audio.sfx.bonus();
-        spawnParticles(bonusItem.x, bonusItem.y, '#fbbf24', 16, 125);
-        bonusItem = null;
-      } else if (bonusItem.life <= 0) {
-        bonusItem = null;
-      }
+    if (bonusItem && Math.hypot(p.x - bonusItem.x, p.y - bonusItem.y) < 18) {
+      addScore(bonusItem.points, bonusItem.x, bonusItem.y, '#fbbf24');
+      Chompers.Audio.sfx.bonus();
+      spawnParticles(bonusItem.x, bonusItem.y, '#fbbf24', 16, 125);
+      bonusItem = null;
     }
 
     // Collect Stage 6+ Power-Up
+    if (powerUpItem && Math.hypot(p.x - powerUpItem.x, p.y - powerUpItem.y) < 20) {
+      const pu = powerUpItem;
+      powerUpItem = null;
+      powerUpSpawnTimer = 14;
+      Chompers.Audio.sfx.powerup();
+      addScore(150);
+      if (pu.type === 'speed') {
+        speedTimer = 8.0;
+        floatTexts.push({ x: pu.x, y: pu.y, text: '⚡ TURBO SPEED!', color: '#fde047', life: 1.1, maxLife: 1.1 });
+        spawnParticles(pu.x, pu.y, '#fde047', 16, 120);
+      } else if (pu.type === 'shield') {
+        hasShield = true;
+        floatTexts.push({ x: pu.x, y: pu.y, text: '🛡️ BUBBLE SHIELD!', color: '#4ade80', life: 1.1, maxLife: 1.1 });
+        spawnParticles(pu.x, pu.y, '#4ade80', 16, 120);
+      } else {
+        magnetTimer = 9.0;
+        floatTexts.push({ x: pu.x, y: pu.y, text: '🧲 CHOCO MAGNET!', color: '#f472b6', life: 1.1, maxLife: 1.1 });
+        spawnParticles(pu.x, pu.y, '#f472b6', 16, 120);
+      }
+      syncHud();
+    }
+  }
+
+  function updatePlayer(dt) {
+    if (bonusItem) {
+      bonusItem.life -= dt;
+      if (bonusItem.life <= 0) bonusItem = null;
+    }
     if (powerUpItem) {
       powerUpItem.life -= dt;
-      if (Math.hypot(player.x - powerUpItem.x, player.y - powerUpItem.y) < 20) {
-        const pu = powerUpItem;
-        powerUpItem = null;
-        powerUpSpawnTimer = 14;
-        Chompers.Audio.sfx.powerup();
-        addScore(150);
-        if (pu.type === 'speed') {
-          speedTimer = 8.0;
-          floatTexts.push({ x: pu.x, y: pu.y, text: '⚡ TURBO SPEED!', color: '#fde047', life: 1.1, maxLife: 1.1 });
-          spawnParticles(pu.x, pu.y, '#fde047', 16, 120);
-        } else if (pu.type === 'shield') {
-          hasShield = true;
-          floatTexts.push({ x: pu.x, y: pu.y, text: '🛡️ BUBBLE SHIELD!', color: '#4ade80', life: 1.1, maxLife: 1.1 });
-          spawnParticles(pu.x, pu.y, '#4ade80', 16, 120);
-        } else {
-          magnetTimer = 9.0;
-          floatTexts.push({ x: pu.x, y: pu.y, text: '🧲 CHOCO MAGNET!', color: '#f472b6', life: 1.1, maxLife: 1.1 });
-          spawnParticles(pu.x, pu.y, '#f472b6', 16, 120);
-        }
-        syncHud();
-      } else if (powerUpItem.life <= 0) {
+      if (powerUpItem.life <= 0) {
         powerUpItem = null;
         powerUpSpawnTimer = 12;
       }
+    }
+    for (const p of activePlayers()) {
+      updateSinglePlayer(p, dt);
+      if (mode !== 'playing') return;
     }
   }
 
@@ -881,7 +960,8 @@
   }
 
   function getBucketTarget(b) {
-    const pTile = posToTile(player.x, player.y);
+    const tp = getNearestPlayer(b.x, b.y) || player;
+    const pTile = posToTile(tp.x, tp.y);
     const scatterMode = (aiWaveTimer % 22) < 9;
     if (scatterMode) return b.type.scatterTarget;
 
@@ -890,15 +970,15 @@
     }
     if (b.type.id === 'ambusher') {
       return {
-        c: pTile.c + player.dir.x * 4,
-        r: pTile.r + player.dir.y * 4
+        c: pTile.c + tp.dir.x * 4,
+        r: pTile.r + tp.dir.y * 4
       };
     }
     if (b.type.id === 'flanker') {
       const chaser = buckets[0] || b;
       const cTile = posToTile(chaser.x, chaser.y);
-      const aheadC = pTile.c + player.dir.x * 2;
-      const aheadR = pTile.r + player.dir.y * 2;
+      const aheadC = pTile.c + tp.dir.x * 2;
+      const aheadR = pTile.r + tp.dir.y * 2;
       return {
         c: aheadC + (aheadC - cTile.c),
         r: aheadR + (aheadR - cTile.r)
@@ -1041,12 +1121,15 @@
       if (b.x >= W) b.x = 1;
 
       // Player collision (generous when splashing scared buckets, forgiving when dodging)
-      const pDist = Math.hypot(player.x - b.x, player.y - b.y);
-      if (b.state === 'frightened' && pDist < 23) {
-        coolBucket(b);
-      } else if (b.state !== 'frightened' && pDist < 16 && player.invulnTimer <= 0) {
-        triggerKnockout(b.type, false);
-        return;
+      for (const p of activePlayers()) {
+        const pDist = Math.hypot(p.x - b.x, p.y - b.y);
+        if (b.state === 'frightened' && pDist < 23) {
+          coolBucket(b);
+          break;
+        } else if (b.state !== 'frightened' && pDist < 16 && p.invulnTimer <= 0) {
+          triggerKnockout(b.type, false, p);
+          return;
+        }
       }
     }
   }
@@ -1092,13 +1175,14 @@
     if (!boss || boss.state === 'cooled') return;
     if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
 
-    // Smooth arena patrol + gentle homing toward Weird Guy
+    // Smooth arena patrol + gentle homing toward nearest player
+    const targetP = getNearestPlayer(boss.x, boss.y) || player;
     const speedMult = bossPhase === 2 ? 1.05 : 0.82;
-    const dxToP = player.x - boss.x;
-    const dyToP = player.y - boss.y;
+    const dxToP = targetP.x - boss.x;
+    const dyToP = targetP.y - boss.y;
     const distToP = Math.max(1, Math.hypot(dxToP, dyToP));
 
-    // Gently steer velocity toward player
+    // Gently steer velocity toward target player
     const desiredVx = (dxToP / distToP) * levelCfg.bucketSpeed * TILE * speedMult;
     const desiredVy = (dyToP / distToP) * levelCfg.bucketSpeed * TILE * speedMult;
     boss.vx += (desiredVx - boss.vx) * Math.min(1, dt * 1.1);
@@ -1141,7 +1225,7 @@
             tileCenter(4, 4), tileCenter(16, 4),
             tileCenter(4, 15), tileCenter(16, 15),
             tileCenter(10, 6), tileCenter(10, 13)
-          ].filter((s) => Math.hypot(s.x - player.x, s.y - player.y) > TILE * 4.5);
+          ].filter((s) => activePlayers().every((p) => Math.hypot(s.x - p.x, s.y - p.y) > TILE * 4.2));
           if (spots.length) {
             boss.teleportTarget = spots[Math.floor(Math.random() * spots.length)];
             boss.teleportWarn = 0.85;
@@ -1162,7 +1246,6 @@
       const isPhantom = variant === 'phantom';
 
       if (isTitan || (isOverlord && boss.attackCycle % 2 === 0)) {
-        // Radial lava eruption ring!
         const spokes = isTitan ? (bossPhase === 2 ? 8 : 4) : 6;
         const offset = (boss.attackCycle % 2) * (Math.PI / spokes);
         const spd = (bossPhase === 2 ? 4.6 : 3.9) * TILE;
@@ -1189,7 +1272,7 @@
         const count = useFireball
           ? (bossPhase === 2 ? 3 : 1)
           : (bossPhase === 2 ? 2 : 1);
-        const baseAng = Math.atan2(player.y - boss.y, player.x - boss.x);
+        const baseAng = Math.atan2(targetP.y - boss.y, targetP.x - boss.x);
         for (let i = 0; i < count; i++) {
           const spread = count === 1
             ? 0
@@ -1211,8 +1294,11 @@
     }
 
     // Direct contact with Boss
-    if (Math.hypot(player.x - boss.x, player.y - boss.y) < 25 && player.invulnTimer <= 0) {
-      triggerKnockout(Chompers.BUCKET_TYPES[0], true);
+    for (const p of activePlayers()) {
+      if (Math.hypot(p.x - boss.x, p.y - boss.y) < 25 && p.invulnTimer <= 0) {
+        triggerKnockout(Chompers.BUCKET_TYPES[0], true, p);
+        return;
+      }
     }
   }
 
@@ -1286,10 +1372,12 @@
       const outOfBounds = d.x < 0 || d.x > W || d.y < 0 || d.y > H;
       const hitWall = d.pierceWalls ? outOfBounds : isWall(t.c, t.r, false);
 
-      if (Math.hypot(player.x - d.x, player.y - d.y) < (d.isFireball ? 18 : 16) && player.invulnTimer <= 0) {
-        lavaDrops.splice(i, 1);
-        triggerKnockout(Chompers.BUCKET_TYPES[0], true);
-        return;
+      for (const p of activePlayers()) {
+        if (Math.hypot(p.x - d.x, p.y - d.y) < (d.isFireball ? 18 : 16) && p.invulnTimer <= 0) {
+          lavaDrops.splice(i, 1);
+          triggerKnockout(Chompers.BUCKET_TYPES[0], true, p);
+          return;
+        }
       }
 
       if (d.life <= 0 || hitWall) {
@@ -1305,9 +1393,11 @@
     for (let i = lavaPuddles.length - 1; i >= 0; i--) {
       const p = lavaPuddles[i];
       p.life -= dt;
-      if (Math.hypot(player.x - p.x, player.y - p.y) < p.radius + 1 && player.invulnTimer <= 0) {
-        triggerKnockout(Chompers.BUCKET_TYPES[1], true);
-        return;
+      for (const pl of activePlayers()) {
+        if (Math.hypot(pl.x - p.x, pl.y - p.y) < p.radius + 1 && pl.invulnTimer <= 0) {
+          triggerKnockout(Chompers.BUCKET_TYPES[1], true, pl);
+          return;
+        }
       }
       if (p.life <= 0) {
         lavaPuddles.splice(i, 1);
@@ -1316,28 +1406,31 @@
   }
 
   // --- KNOCK-OUT (LAVA POUR!) & STAGE CLEAR ---
-  function triggerKnockout(bucketType, isBoss) {
+  function triggerKnockout(bucketType, isBoss, victim = player) {
+    const hitP = victim || player;
     if (hasShield) {
       hasShield = false;
-      player.invulnTimer = 2.0;
+      hitP.invulnTimer = 2.0;
       Chompers.Audio.sfx.shieldBreak();
-      spawnParticles(player.x, player.y, '#4ade80', 20, 140);
-      floatTexts.push({ x: player.x, y: player.y - 12, text: '🛡️ SHIELD BLOCKED!', color: '#4ade80', life: 1.1, maxLife: 1.1 });
+      spawnParticles(hitP.x, hitP.y, '#4ade80', 20, 140);
+      floatTexts.push({ x: hitP.x, y: hitP.y - 12, text: '🛡️ SHIELD BLOCKED!', color: '#4ade80', life: 1.1, maxLife: 1.1 });
       syncHud();
       return;
     }
     mode = 'knockout';
     knockoutAnim = {
-      x: player.x,
-      y: player.y,
+      x: hitP.x,
+      y: hitP.y,
+      victim: hitP,
+      isPlayer2: hitP === player2,
       bucketType,
       isBoss,
       elapsed: 0,
       duration: 0.85
     };
     Chompers.Audio.sfx.lavaPour();
-    spawnParticles(player.x, player.y - 6, '#f97316', 14, 95);
-    spawnParticles(player.x, player.y - 6, '#fde047', 8, 70);
+    spawnParticles(hitP.x, hitP.y - 6, '#f97316', 14, 95);
+    spawnParticles(hitP.x, hitP.y - 6, '#fde047', 8, 70);
   }
 
   function finishKnockout() {
@@ -1350,24 +1443,25 @@
       elGoScore.textContent = score.toLocaleString();
       elGoHigh.textContent = highScore.toLocaleString();
       elGoMsg.textContent = levelCfg.isBoss
-        ? 'King Lava Bucket toasted your chompers! Try again!'
+        ? 'The lava boss toasted your team! Try again!'
         : `The lava buckets got you on Stage ${levelCfg.id}!`;
       overlayGameOver.classList.remove('hidden');
       return;
     }
 
-    // Respawn Weird Guy with brief invincibility & clear immediate hazards
-    player.x = player.spawnX;
-    player.y = player.spawnY;
-    player.dir = { x: 1, y: 0 };
-    player.nextDir = { x: 1, y: 0 };
-    player.invulnTimer = 3.2;
+    // Respawn the knocked-out player with brief invincibility & clear immediate hazards
+    const victim = (knockoutAnim && knockoutAnim.victim) || player;
+    victim.x = victim.spawnX;
+    victim.y = victim.spawnY;
+    victim.dir = victim.isPlayer2 ? { x: -1, y: 0 } : { x: 1, y: 0 };
+    victim.nextDir = { ...victim.dir };
+    victim.invulnTimer = 3.2;
     lavaDrops = [];
     lavaPuddles = [];
 
-    // Nudge any bucket that is right on top of spawn
+    // Nudge any bucket that is right on top of respawn
     buckets.forEach((b) => {
-      if (Math.hypot(b.x - player.x, b.y - player.y) < TILE * 3.5 && b.state !== 'pen') {
+      if (Math.hypot(b.x - victim.x, b.y - victim.y) < TILE * 3.5 && b.state !== 'pen') {
         b.x = b.exitX;
         b.y = b.exitY;
       }
@@ -1476,6 +1570,7 @@
     }
 
     if (splashCooldown > 0) splashCooldown = Math.max(0, splashCooldown - dt);
+    if (splashCooldown2 > 0) splashCooldown2 = Math.max(0, splashCooldown2 - dt);
 
     // Stage 6+ Power-Up timers & spawning
     let puHudDirty = false;
@@ -1616,21 +1711,24 @@
       Chompers.Sprites.drawWaterSplash(ctx, s, elapsedTime);
     }
 
-    // Knock-out animation OR normal Weird Guy + enemies
+    // Knock-out animation + active Weird Guy (P1) & Interrupting Guy (P2)
     if (mode === 'knockout' && knockoutAnim) {
       Chompers.Sprites.drawLavaPourKnockout(ctx, knockoutAnim, elapsedTime);
-    } else if (player) {
-      const waterActive = waterTimer > 0 || (levelCfg.isBoss && bossPhase >= 2);
-      const waterFlashing = !(levelCfg.isBoss && bossPhase >= 2) && waterTimer > 0 && waterTimer < 2.2;
-      Chompers.Sprites.drawWeirdGuy(ctx, player.x, player.y, {
-        dir: player.dir,
-        chompPhase: player.chompPhase,
+    }
+    const waterActive = waterTimer > 0 || (levelCfg.isBoss && bossPhase >= 2);
+    const waterFlashing = !(levelCfg.isBoss && bossPhase >= 2) && waterTimer > 0 && waterTimer < 2.2;
+    for (const p of activePlayers()) {
+      if (mode === 'knockout' && knockoutAnim && knockoutAnim.victim === p) continue;
+      Chompers.Sprites.drawWeirdGuy(ctx, p.x, p.y, {
+        dir: p.dir,
+        chompPhase: p.chompPhase,
         waterActive,
         waterFlashing,
         hasShield,
         speedActive: speedTimer > 0,
         magnetActive: magnetTimer > 0,
-        invuln: player.invulnTimer > 0,
+        invuln: p.invulnTimer > 0,
+        isInterruptingGuy: Boolean(p.isPlayer2),
         time: elapsedTime
       });
     }
@@ -1775,18 +1873,38 @@
 
   // --- INPUT HANDLERS ---
   const heldDirs = [];
-  function keyToDir(key) {
-    if (key === 'arrowup' || key === 'w') return 'up';
-    if (key === 'arrowdown' || key === 's') return 'down';
-    if (key === 'arrowleft' || key === 'a') return 'left';
-    if (key === 'arrowright' || key === 'd') return 'right';
+  const heldDirs2 = [];
+  function keyToArrowDir(key) {
+    if (key === 'arrowup') return 'up';
+    if (key === 'arrowdown') return 'down';
+    if (key === 'arrowleft') return 'left';
+    if (key === 'arrowright') return 'right';
+    return null;
+  }
+  function keyToWasdDir(key) {
+    if (key === 'w') return 'up';
+    if (key === 's') return 'down';
+    if (key === 'a') return 'left';
+    if (key === 'd') return 'right';
     return null;
   }
 
-  function setDesiredDir(dirKey) {
+  function setDesiredDir(dirKey, forP2 = false) {
     const d = DIRS[dirKey];
-    if (!d || !player) return;
-    player.nextDir = { ...d };
+    const target = forP2 ? player2 : player;
+    if (!d || !target) return;
+    target.nextDir = { ...d };
+  }
+
+  function syncModeUi() {
+    btnMode1p.classList.toggle('active', !twoPlayer);
+    btnMode2p.classList.toggle('active', twoPlayer);
+    document.getElementById('title-hero-art').innerHTML = Chompers.Comics.renderTitleHeroSvg(twoPlayer);
+    if (elControlsLegend) {
+      elControlsLegend.innerHTML = twoPlayer
+        ? '<span><strong>P1 (Weird Guy):</strong> Arrows + Space</span><span><strong>P2 (Interrupting Guy):</strong> WASD + E / Shift</span><span><strong>Pause:</strong> P · <strong>Mute:</strong> M</span>'
+        : '<span><strong>Move:</strong> Arrows / WASD / Swipe</span><span><strong>Water Splash:</strong> Space / Splash Button</span><span><strong>Pause:</strong> P · <strong>Mute:</strong> M</span>';
+    }
   }
 
   global.addEventListener('keydown', (e) => {
@@ -1818,31 +1936,70 @@
       return;
     }
 
-    const dir = keyToDir(key);
-    if (dir) {
-      e.preventDefault();
-      const idx = heldDirs.indexOf(dir);
-      if (idx !== -1) heldDirs.splice(idx, 1);
-      heldDirs.push(dir);
-      setDesiredDir(dir);
-    } else if (key === ' ' || key === 'z') {
-      e.preventDefault();
-      triggerWaterSplash();
+    const arrowDir = keyToArrowDir(key);
+    const wasdDir = keyToWasdDir(key);
+
+    if (twoPlayer) {
+      if (arrowDir) {
+        e.preventDefault();
+        const idx = heldDirs.indexOf(arrowDir);
+        if (idx !== -1) heldDirs.splice(idx, 1);
+        heldDirs.push(arrowDir);
+        setDesiredDir(arrowDir, false);
+      } else if (wasdDir) {
+        e.preventDefault();
+        const idx = heldDirs2.indexOf(wasdDir);
+        if (idx !== -1) heldDirs2.splice(idx, 1);
+        heldDirs2.push(wasdDir);
+        setDesiredDir(wasdDir, true);
+      } else if (key === ' ' || key === 'enter') {
+        e.preventDefault();
+        triggerWaterSplash(false);
+      } else if (key === 'e' || key === 'f' || key === 'shift') {
+        e.preventDefault();
+        triggerWaterSplash(true);
+      }
+    } else {
+      const dir = arrowDir || wasdDir;
+      if (dir) {
+        e.preventDefault();
+        const idx = heldDirs.indexOf(dir);
+        if (idx !== -1) heldDirs.splice(idx, 1);
+        heldDirs.push(dir);
+        setDesiredDir(dir, false);
+      } else if (key === ' ' || key === 'z') {
+        e.preventDefault();
+        triggerWaterSplash(false);
+      }
     }
   });
 
   global.addEventListener('keyup', (e) => {
-    const dir = keyToDir(e.key.toLowerCase());
-    if (!dir) return;
-    const idx = heldDirs.indexOf(dir);
-    if (idx !== -1) heldDirs.splice(idx, 1);
-    if (heldDirs.length > 0) {
-      setDesiredDir(heldDirs[heldDirs.length - 1]);
+    const key = e.key.toLowerCase();
+    const arrowDir = keyToArrowDir(key);
+    const wasdDir = keyToWasdDir(key);
+    if (twoPlayer) {
+      if (arrowDir) {
+        const idx = heldDirs.indexOf(arrowDir);
+        if (idx !== -1) heldDirs.splice(idx, 1);
+        if (heldDirs.length > 0) setDesiredDir(heldDirs[heldDirs.length - 1], false);
+      } else if (wasdDir) {
+        const idx = heldDirs2.indexOf(wasdDir);
+        if (idx !== -1) heldDirs2.splice(idx, 1);
+        if (heldDirs2.length > 0) setDesiredDir(heldDirs2[heldDirs2.length - 1], true);
+      }
+    } else {
+      const dir = arrowDir || wasdDir;
+      if (!dir) return;
+      const idx = heldDirs.indexOf(dir);
+      if (idx !== -1) heldDirs.splice(idx, 1);
+      if (heldDirs.length > 0) setDesiredDir(heldDirs[heldDirs.length - 1], false);
     }
   });
 
   global.addEventListener('blur', () => {
     heldDirs.length = 0;
+    heldDirs2.length = 0;
   });
 
   // Swipe controls on canvas frame
@@ -1861,9 +2018,9 @@
     const dy = e.touches[0].clientY - touchStartY;
     if (Math.hypot(dx, dy) > 14) {
       if (Math.abs(dx) > Math.abs(dy)) {
-        setDesiredDir(dx > 0 ? 'right' : 'left');
+        setDesiredDir(dx > 0 ? 'right' : 'left', false);
       } else {
-        setDesiredDir(dy > 0 ? 'down' : 'up');
+        setDesiredDir(dy > 0 ? 'down' : 'up', false);
       }
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
@@ -1876,7 +2033,7 @@
     const handler = (e) => {
       e.preventDefault();
       Chompers.Audio.sfx.unlock();
-      setDesiredDir(dir);
+      setDesiredDir(dir, false);
     };
     btn.addEventListener('pointerdown', handler);
   });
@@ -1884,7 +2041,7 @@
   btnTouchSplash.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     Chompers.Audio.sfx.unlock();
-    triggerWaterSplash();
+    triggerWaterSplash(false);
   });
 
   // Auto-show touch controls on touch devices, plus manual HUD toggle
@@ -1896,6 +2053,23 @@
   btnDpadToggle.addEventListener('click', () => {
     elTouchControls.classList.toggle('hidden');
     btnDpadToggle.classList.toggle('active', !elTouchControls.classList.contains('hidden'));
+  });
+
+  // 1P / 2P Mode Toggle Buttons
+  btnMode1p.addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    twoPlayer = false;
+    saveProgress();
+    syncModeUi();
+    Chompers.Audio.sfx.comicPop();
+  });
+
+  btnMode2p.addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    twoPlayer = true;
+    saveProgress();
+    syncModeUi();
+    Chompers.Audio.sfx.comicPop();
   });
 
   // Buttons
@@ -1985,7 +2159,7 @@
   });
 
   // --- INIT ---
-  document.getElementById('title-hero-art').innerHTML = Chompers.Comics.renderTitleHeroSvg();
+  syncModeUi();
   updateMuteIcon();
   // Preload saved maze (or Stage 1) behind title screen so progress is visible right away
   const initialSave = readRunState();

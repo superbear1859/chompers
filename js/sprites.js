@@ -34,6 +34,7 @@
       magnetActive = false,
       invuln = false,
       toasty = false,
+      isInterruptingGuy = false,
       scale = 1,
       time = 0
     } = opts;
@@ -176,9 +177,9 @@
     ctx.fill();
     ctx.stroke();
 
-    // Iconic floating V-shaped ANGRY EYEBROWS above forehead
+    // Iconic floating V-shaped ANGRY EYEBROWS above forehead (pink highlight for P2 Interrupting Guy!)
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#fde047';
+    ctx.strokeStyle = isInterruptingGuy ? '#f472b6' : '#fde047';
     ctx.lineWidth = 3.2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -213,8 +214,15 @@
       ctx.arc(-3.2, -7.2, 1.0, 0, Math.PI * 2);
       ctx.arc(3.2, -7.2, 1.0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (isInterruptingGuy) {
+      // Canonical Interrupting Guy filled dark oval dot eyes (from Volume #14!)
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.ellipse(-3.1 + lookX, -7.6 + lookY, 1.85, 2.75, 0, 0, Math.PI * 2);
+      ctx.ellipse(3.1 + lookX, -7.6 + lookY, 1.85, 2.75, 0, 0, Math.PI * 2);
+      ctx.fill();
     } else {
-      // Canonical vertical slit eyes
+      // Canonical Weird Guy vertical slit eyes
       ctx.beginPath();
       ctx.moveTo(-3.0 + lookX, -9.8 + lookY);
       ctx.lineTo(-2.7 + lookX, -5.6 + lookY);
@@ -573,11 +581,12 @@
     const px = ko.x;
     const py = ko.y;
 
-    // 1. Draw Weird Guy getting toasty
+    // 1. Draw Weird Guy (or Interrupting Guy in 2P) getting toasty
     drawWeirdGuy(ctx, px, py, {
       dir: { x: 0, y: 1 },
       chompPhase: progress * 12,
       toasty: progress > 0.25,
+      isInterruptingGuy: Boolean(ko.isPlayer2),
       scale: 1,
       time
     });

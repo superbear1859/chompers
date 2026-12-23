@@ -603,7 +603,78 @@
     }
   };
 
-  function renderTitleHeroSvg() {
+  // Canonical Interrupting Guy from superbear1859/weird-guy-comics Volume #14 (filled dark oval dot eyes!)
+  function interruptingGuySvg({ x = 75, y = 325, scale = 0.78, rot = 0, mouth = 'yell', arms = 'up', waterAura = false }) {
+    const torso = `<path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`;
+    const legs = `<path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
+    const armSvg = arms === 'up'
+      ? `<path d="M -11 12 L -50 -20 M 11 12 L 50 -16" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`
+      : `<path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
+    const eyebrows = `<path d="M -25 -108 L 0 -70 L 25 -108" fill="none" stroke="${INK}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const dotEyes = `<ellipse cx="-13" cy="-65" rx="5.5" ry="8.5" fill="${INK}"/><ellipse cx="13" cy="-65" rx="5.5" ry="8.5" fill="${INK}"/>`;
+    const mouthSvg = mouth === 'yell'
+      ? `<ellipse cx="0" cy="-34" rx="14" ry="19" fill="${INK}"/><ellipse cx="0" cy="-25" rx="8" ry="5.5" fill="#DC2626"/>`
+      : `<ellipse cx="0" cy="-35" rx="11.5" ry="16" fill="${INK}"/>`;
+    const aura = waterAura
+      ? `<circle cx="0" cy="-10" r="90" fill="#FBCFE8" opacity="0.45" stroke="#EC4899" stroke-width="3" stroke-dasharray="10 6"/>`
+      : '';
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
+      ${aura}${legs}${torso}${armSvg}${head}${eyebrows}${dotEyes}${mouthSvg}
+    </g>`;
+  }
+
+  const TWO_P_LINES = {
+    intro: [
+      ['WAIT!! I AM HERE TOO!!', 'INTERRUPTING GUY!!'],
+      ['HEY! DONT POUR LAVA', 'ON ME EITHER!!'],
+      ['WE BOTH GET WATER!!', 'CO-OP SPLASH TIME!!']
+    ],
+    victory: [
+      ['HA!! WE BOTH', 'COOLED HIM!!'],
+      ['SAVE SOME CHOCOLATES', 'FOR ME TOO!!'],
+      ['BEST 2-PLAYER TEAM', 'EVER!!']
+    ]
+  };
+
+  function getCutscene(key, isTwoPlayer = false) {
+    const base = CUTSCENES[key];
+    if (!base || !isTwoPlayer) return base;
+
+    const customLines = TWO_P_LINES[key];
+    const panels = base.panels.map((svgStr, idx) => {
+      const lines = (customLines && customLines[idx])
+        ? customLines[idx]
+        : (idx === 0
+          ? ['WAIT!! INTERRUPTING GUY', 'IS HERE TOO!!']
+          : ['WE GOT THIS!!', '2-PLAYER CO-OP!!']);
+      const cameo = `
+        <g>
+          ${interruptingGuySvg({ x: 74, y: 332, scale: 0.64, rot: 5, mouth: 'yell', arms: 'up', waterAura: idx > 0 })}
+          ${speechBubble({
+            cx: 158, cy: 196, rx: 128, ry: 34, tailX: 88, tailY: 268,
+            spiky: true, fill: '#FCE7F3', fontSize: 13.5, lines
+          })}
+        </g>
+      `;
+      return svgStr.replace('</svg>', `${cameo}</svg>`);
+    });
+
+    return {
+      title: `${base.title} · 2P CO-OP`,
+      panels
+    };
+  }
+
+  function renderTitleHeroSvg(isTwoPlayer = false) {
+    if (isTwoPlayer) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 165" width="100%" height="100%">
+        ${lavaBucketSvg({ x: 52, y: 102, scale: 0.62, rot: 8, color: '#EF4444' })}
+        ${weirdGuySvg({ x: 146, y: 104, scale: 0.62, mouth: 'chomp', arms: 'water', waterAura: true })}
+        ${interruptingGuySvg({ x: 224, y: 104, scale: 0.62, mouth: 'yell', arms: 'up', waterAura: true })}
+        ${chocolateBarSvg(308, 98, 0.8, -10, true)}
+      </svg>`;
+    }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 165" width="100%" height="100%">
       ${lavaBucketSvg({ x: 64, y: 98, scale: 0.68, rot: 8, color: '#EF4444' })}
       ${weirdGuySvg({ x: 174, y: 102, scale: 0.66, mouth: 'chomp', arms: 'water', waterAura: true })}
@@ -613,6 +684,7 @@
 
   Chompers.Comics = {
     CUTSCENES,
+    getCutscene,
     renderTitleHeroSvg
   };
 })(window);

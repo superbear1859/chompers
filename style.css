@@ -385,6 +385,41 @@ html, body {
   color: var(--neon-gold);
 }
 
+.mode-toggle {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 12px;
+  background: rgba(7, 8, 18, 0.85);
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  border-radius: 12px;
+}
+
+.mode-pill {
+  border: 1.5px solid transparent;
+  border-radius: 9px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--arcade-font);
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.mode-pill:hover {
+  color: #fff;
+}
+
+.mode-pill.active {
+  background: linear-gradient(180deg, #f472b6, #db2777);
+  color: #fff;
+  border-color: #fbcfe8;
+  box-shadow: 0 0 12px rgba(244, 114, 182, 0.55);
+}
+
 .title-buttons {
   display: flex;
   gap: 10px;
