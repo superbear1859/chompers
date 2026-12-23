@@ -202,7 +202,7 @@
       ]
     },
     boss: {
-      title: 'WEIRD GUY COMICS · FINAL BOSS',
+      title: 'WEIRD GUY COMICS · BOSS #1',
       panels: [
         wrapComicPanel(`
           ${lavaBucketSvg({ x: 340, y: 285, scale: 1.48, rot: -4, color: '#EF4444', crown: true })}
@@ -216,8 +216,51 @@
           ${weirdGuySvg({ x: 200, y: 300, scale: 1.0, mouth: 'chomp', arms: 'water', waterAura: true })}
           ${chocolateBarSvg(395, 345, 1.1, 10, true)}
           ${speechBubble({
-            cx: 285, cy: 96, rx: 222, ry: 62, tailX: 215, tailY: 200, fill: '#FEF9C3',
-            lines: ['PHASE 1: EAT THE CHOCOLATES!', 'PHASE 2: BLAST HIM WITH WATER!!'], fontSize: 18
+            cx: 285, cy: 96, rx: 226, ry: 62, tailX: 215, tailY: 200, fill: '#FEF9C3',
+            lines: ['EAT CHOCOLATES, COOL THE KING,', 'THEN BEAT HIS GUARDS!!'], fontSize: 18
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    bossReheat1: {
+      title: 'WEIRD GUY COMICS · HE REHEATED!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 345, y: 285, scale: 1.5, rot: 5, color: '#F97316', crown: true })}
+          ${weirdGuySvg({ x: 115, y: 320, scale: 0.78, eyes: 'wide', mouth: 'yell' })}
+          ${speechBubble({
+            cx: 285, cy: 90, rx: 215, ry: 58, tailX: 335, tailY: 175, spiky: true, fill: '#FFEDD5',
+            lines: ['HAHAHA!! I REHEATED MYSELF!!', 'READY FOR ROUND 2?!'], fontSize: 19
+          })}
+        `, '#FFF7ED'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 185, y: 300, scale: 0.98, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${lavaBucketSvg({ x: 405, y: 330, scale: 0.75, rot: -8, color: '#EF4444' })}
+          ${lavaBucketSvg({ x: 480, y: 335, scale: 0.72, rot: 8, color: '#D946EF' })}
+          ${speechBubble({
+            cx: 280, cy: 94, rx: 222, ry: 58, tailX: 205, tailY: 200, fill: '#E0F2FE',
+            lines: ["AGAIN?! FINE — I'LL COOL YOU", 'AND ALL 3 OF YOUR GUARDS!!'], fontSize: 18
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    bossReheat2: {
+      title: 'WEIRD GUY COMICS · FINAL REHEAT!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 340, y: 282, scale: 1.56, rot: -5, color: '#DC2626', crown: true })}
+          ${lavaBucketSvg({ x: 470, y: 335, scale: 0.72, rot: 10, color: '#F97316' })}
+          ${weirdGuySvg({ x: 110, y: 320, scale: 0.76, eyes: 'wide', mouth: 'chomp' })}
+          ${speechBubble({
+            cx: 285, cy: 88, rx: 220, ry: 58, tailX: 335, tailY: 172, spiky: true, fill: '#FEE2E2',
+            lines: ['I REHEATED ONE LAST TIME!!', 'MAXIMUM LAVA + ELITE GUARDS!!'], fontSize: 18
+          })}
+        `, '#FEF2F2'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 300, scale: 1.02, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 215, ry: 58, tailX: 265, tailY: 195, spiky: true, fill: '#FEF9C3',
+            lines: ['BRING IT ON, LAVA KING!!', 'MY CHOMPERS ARE READY!!'], fontSize: 19
           })}
         `, '#F0F9FF')
       ]

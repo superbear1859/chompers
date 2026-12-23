@@ -74,7 +74,7 @@
   let autoSaveTimer = 0;
   try {
     highScore = parseInt(localStorage.getItem('chompers_highscore') || '0', 10) || 0;
-    unlockedStage = Math.max(1, Math.min(5, parseInt(localStorage.getItem('chompers_unlocked') || '1', 10) || 1));
+    unlockedStage = Math.max(1, Math.min(Chompers.LEVELS.length, parseInt(localStorage.getItem('chompers_unlocked') || '1', 10) || 1));
   } catch (_) {}
 
   function saveProgress() {
@@ -105,7 +105,8 @@
         waterMax,
         bonusSpawned,
         bossPhase,
-        bossHp: boss ? boss.hp : null
+        bossHp: boss ? boss.hp : null,
+        guardsLeft: (levelCfg.isBoss && bossPhase === 3) ? buckets.length : null
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
     } catch (_) {}
@@ -271,16 +272,19 @@
     elChocoLeft.textContent = String(chocosLeft);
 
     // Water meter
-    const showWater = (waterTimer > 0) || (levelCfg.isBoss && bossPhase === 2);
+    const bossMaxWater = levelCfg.isBoss && bossPhase >= 2;
+    const showWater = (waterTimer > 0) || bossMaxWater;
     if (showWater) {
       elWaterWrap.classList.remove('hidden');
-      const pct = (levelCfg.isBoss && bossPhase === 2)
+      const pct = bossMaxWater
         ? 100
         : Math.max(0, Math.min(100, (waterTimer / waterMax) * 100));
       elWaterFill.style.width = `${pct}%`;
-      const isLow = !(levelCfg.isBoss && bossPhase === 2) && waterTimer < 2.2;
+      const isLow = !bossMaxWater && waterTimer < 2.2;
       elWaterFill.classList.toggle('low', isLow);
-      elWaterHint.textContent = (levelCfg.isBoss && bossPhase === 2) ? 'MAX WATER · SPACE TO BLAST!' : 'SPACE / SPLASH!';
+      elWaterHint.textContent = bossPhase === 3
+        ? 'SPACE TO SPLASH GUARDS!'
+        : (bossMaxWater ? 'MAX WATER · SPACE TO BLAST!' : 'SPACE / SPLASH!');
       btnTouchSplash.classList.remove('inactive');
     } else {
       elWaterWrap.classList.add('hidden');
@@ -290,12 +294,19 @@
     // Boss meter
     if (levelCfg.isBoss && boss) {
       elBossWrap.classList.remove('hidden');
-      const hpPct = Math.max(0, (boss.hp / boss.maxHp) * 100);
-      elBossFill.style.width = `${hpPct}%`;
-      elBossHpText.textContent = bossPhase === 1
-        ? `PHASE 1 · EAT CHOCOLATES (${chocosLeft})`
-        : `PHASE 2 · HP ${boss.hp}/${boss.maxHp}`;
-      elChocoWrap.classList.toggle('hidden', bossPhase === 2);
+      if (bossPhase === 3) {
+        const totalG = levelCfg.guardCount || 2;
+        const gPct = Math.max(0, (buckets.length / totalG) * 100);
+        elBossFill.style.width = `${gPct}%`;
+        elBossHpText.textContent = `PHASE 3 · GUARDS LEFT: ${buckets.length}/${totalG}`;
+      } else {
+        const hpPct = Math.max(0, (boss.hp / boss.maxHp) * 100);
+        elBossFill.style.width = `${hpPct}%`;
+        elBossHpText.textContent = bossPhase === 1
+          ? `PHASE 1 · EAT CHOCOLATES (${chocosLeft})`
+          : `PHASE 2 · HP ${boss.hp}/${boss.maxHp}`;
+      }
+      elChocoWrap.classList.toggle('hidden', bossPhase >= 2);
     } else {
       elBossWrap.classList.add('hidden');
       elChocoWrap.classList.remove('hidden');
@@ -503,7 +514,13 @@
     bonusSpawned = Boolean(saved.bonusSpawned);
     bossPhase = saved.bossPhase || 1;
     if (boss && typeof saved.bossHp === 'number') {
-      boss.hp = Math.max(1, Math.min(boss.maxHp, saved.bossHp));
+      boss.hp = Math.max(0, Math.min(boss.maxHp, saved.bossHp));
+    }
+    if (levelCfg.isBoss && bossPhase === 3 && boss) {
+      boss.hp = 0;
+      boss.state = 'cooled';
+      waterTimer = 999;
+      spawnBossGuards(saved.guardsLeft || levelCfg.guardCount || 2);
     }
     if (waterTimer > 0 && !levelCfg.isBoss) {
       buckets.forEach((b) => {
@@ -512,7 +529,12 @@
       Chompers.Audio.setBgm('water');
     }
     readyTimer = 1.25;
-    showBanner('WELCOME BACK!', `STAGE ${levelCfg.id} · ${chocosLeft} CHOCOLATES LEFT`);
+    showBanner(
+      'WELCOME BACK!',
+      bossPhase === 3
+        ? `STAGE ${levelCfg.id} · BEAT THE ${buckets.length} GUARDS!`
+        : `STAGE ${levelCfg.id} · ${chocosLeft} CHOCOLATES LEFT`
+    );
     syncHud();
     saveRunState();
   }
@@ -542,7 +564,7 @@
     }
 
     let best = null;
-    let bestDist = TILE * 8;
+    let bestDist = levelCfg.isBoss ? TILE * 11 : TILE * 8;
     for (const b of buckets) {
       if (b.state !== 'frightened' && b.state !== 'chase') continue;
       const d = Math.hypot(b.x - player.x, b.y - player.y);
@@ -574,7 +596,7 @@
 
   function triggerWaterSplash() {
     if (mode !== 'playing') return;
-    const hasWater = waterTimer > 0 || (levelCfg.isBoss && bossPhase === 2);
+    const hasWater = waterTimer > 0 || (levelCfg.isBoss && bossPhase >= 2);
     if (!hasWater || splashCooldown > 0) return;
 
     const target = findWaterTarget();
@@ -773,6 +795,21 @@
   }
 
   function coolBucket(b) {
+    if (b.isGuard) {
+      const idx = buckets.indexOf(b);
+      if (idx !== -1) buckets.splice(idx, 1);
+      addScore(400, b.x, b.y, '#7dd3fc');
+      Chompers.Audio.sfx.lavaCool();
+      spawnParticles(b.x, b.y, '#e0f2fe', 20, 140);
+      spawnParticles(b.x, b.y, '#6366f1', 12, 95);
+      syncHud();
+      saveRunState();
+      if (levelCfg.isBoss && bossPhase === 3 && buckets.length === 0) {
+        completeStage();
+      }
+      return;
+    }
+
     b.state = 'cooled';
     bucketCombo++;
     const pts = Math.min(1600, 200 * Math.pow(2, bucketCombo - 1));
@@ -899,9 +936,43 @@
     }
   }
 
-  // --- BOSS (STAGE 5: KING LAVA BUCKET) ---
+  // --- BOSS & ROYAL GUARDS (STAGES 5, 10, 15) ---
+  function spawnBossGuards(count) {
+    const corners = [
+      { c: 1, r: 1 },
+      { c: 19, r: 1 },
+      { c: 1, r: 19 },
+      { c: 19, r: 19 }
+    ];
+    // Sort spawn corners farthest from Weird Guy so guards never spawn on top of him
+    corners.sort((a, b) => {
+      const da = Math.hypot(tileCenter(a.c, a.r).x - player.x, tileCenter(a.c, a.r).y - player.y);
+      const db = Math.hypot(tileCenter(b.c, b.r).x - player.x, tileCenter(b.c, b.r).y - player.y);
+      return db - da;
+    });
+    buckets = [];
+    for (let i = 0; i < count; i++) {
+      const spot = corners[i % corners.length];
+      const pos = tileCenter(spot.c, spot.r);
+      buckets.push({
+        type: Chompers.BUCKET_TYPES[i % Chompers.BUCKET_TYPES.length],
+        x: pos.x,
+        y: pos.y,
+        homeX: pos.x,
+        homeY: pos.y,
+        exitX: pos.x,
+        exitY: pos.y,
+        dir: spot.c < 10 ? { x: 1, y: 0 } : { x: -1, y: 0 },
+        state: 'chase',
+        isGuard: true,
+        releaseTimer: 0,
+        speed: (levelCfg.guardSpeed || 3.6) * TILE
+      });
+    }
+  }
+
   function updateBoss(dt) {
-    if (!boss) return;
+    if (!boss || boss.state === 'cooled') return;
     if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
 
     // Smooth arena patrol + gentle homing toward Weird Guy
@@ -969,7 +1040,7 @@
       const t = posToTile(s.x, s.y);
       let remove = s.life <= 0 || isWall(t.c, t.r, true);
 
-      // Hit regular lava buckets
+      // Hit regular lava buckets or boss guards
       if (!remove) {
         for (const b of buckets) {
           if ((b.state === 'frightened' || b.state === 'chase') && Math.hypot(s.x - b.x, s.y - b.y) < 22) {
@@ -993,9 +1064,20 @@
 
         if (boss.hp <= 0) {
           boss.state = 'cooled';
-          addScore(2000, boss.x, boss.y, '#fbbf24');
+          bossPhase = 3;
+          waterTimer = 999;
+          lavaDrops = [];
+          lavaPuddles = [];
+          addScore(1500, boss.x, boss.y, '#fbbf24');
           spawnParticles(boss.x, boss.y, '#38bdf8', 32, 180);
-          completeStage();
+          spawnBossGuards(levelCfg.guardCount || 2);
+          Chompers.Audio.sfx.phaseTwo();
+          showBanner('BOSS COOLED!! BEAT THE GUARDS!', `SPLASH ALL ${buckets.length} ROYAL LAVA GUARDS!`);
+          setTimeout(() => {
+            if (mode === 'playing') hideBanner();
+          }, 2200);
+          syncHud();
+          saveRunState();
           return;
         }
       }
@@ -1101,7 +1183,7 @@
 
   function completeStage() {
     mode = 'stageclear';
-    stageClearTimer = 1.9;
+    stageClearTimer = 2.1;
     Chompers.Audio.setBgm('none');
 
     const nextUnlock = Math.min(Chompers.LEVELS.length, levelCfg.id + 1);
@@ -1110,10 +1192,14 @@
       saveProgress();
     }
 
-    if (levelCfg.isBoss) {
+    const isFinalStage = currentLevelIdx === Chompers.LEVELS.length - 1;
+    if (isFinalStage) {
       clearRunState();
       Chompers.Audio.sfx.victory();
-      showBanner('KING LAVA BUCKET COOLED!!', 'YOU SAVED THE CHOCOLATES!!');
+      showBanner('CAMPAIGN COMPLETE!!', 'KING LAVA BUCKET & ALL GUARDS DEFEATED!!');
+    } else if (levelCfg.isBoss) {
+      Chompers.Audio.sfx.stageClear();
+      showBanner('GUARDS DEFEATED!!', 'WAIT... KING LAVA BUCKET IS REHEATING!!');
     } else {
       Chompers.Audio.sfx.stageClear();
       showBanner(`STAGE ${levelCfg.id} CLEAR!`, 'GET READY FOR THE NEXT MAZE!');
@@ -1163,9 +1249,14 @@
       if (stageClearTimer <= 0) {
         hideBanner();
         if (currentLevelIdx < Chompers.LEVELS.length - 1) {
+          const wasBoss = levelCfg.isBoss;
           const nextIdx = currentLevelIdx + 1;
+          // Restore 4 lives when starting a new chapter after beating a boss + guards
+          if (wasBoss && !Chompers.LEVELS[nextIdx].isBoss) {
+            lives = STARTING_LIVES;
+          }
           if (Chompers.LEVELS[nextIdx].isBoss) {
-            startCutscene('boss', () => loadStage(nextIdx, false));
+            startCutscene(Chompers.LEVELS[nextIdx].bossCutscene || 'boss', () => loadStage(nextIdx, false));
           } else {
             loadStage(nextIdx, false);
           }
@@ -1188,7 +1279,7 @@
     if (splashCooldown > 0) splashCooldown = Math.max(0, splashCooldown - dt);
 
     // Water power countdown (non-boss or boss phase 1)
-    if (waterTimer > 0 && !(levelCfg.isBoss && bossPhase === 2)) {
+    if (waterTimer > 0 && !(levelCfg.isBoss && bossPhase >= 2)) {
       waterTimer -= dt;
       if (waterTimer <= 0) {
         waterTimer = 0;
@@ -1206,7 +1297,11 @@
     if (mode !== 'playing') return;
 
     if (levelCfg.isBoss) {
-      updateBoss(dt);
+      if (bossPhase === 3) {
+        updateBuckets(dt);
+      } else {
+        updateBoss(dt);
+      }
     } else {
       updateBuckets(dt);
     }
@@ -1296,8 +1391,8 @@
     if (mode === 'knockout' && knockoutAnim) {
       Chompers.Sprites.drawLavaPourKnockout(ctx, knockoutAnim, elapsedTime);
     } else if (player) {
-      const waterActive = waterTimer > 0 || (levelCfg.isBoss && bossPhase === 2);
-      const waterFlashing = !(levelCfg.isBoss && bossPhase === 2) && waterTimer > 0 && waterTimer < 2.2;
+      const waterActive = waterTimer > 0 || (levelCfg.isBoss && bossPhase >= 2);
+      const waterFlashing = !(levelCfg.isBoss && bossPhase >= 2) && waterTimer > 0 && waterTimer < 2.2;
       Chompers.Sprites.drawWeirdGuy(ctx, player.x, player.y, {
         dir: player.dir,
         chompPhase: player.chompPhase,
@@ -1404,7 +1499,7 @@
         if (lvl.id === 1) {
           startCutscene('intro', () => loadStage(0, true));
         } else if (lvl.isBoss) {
-          startCutscene('boss', () => loadStage(idx, true));
+          startCutscene(lvl.bossCutscene || 'boss', () => loadStage(idx, true));
         } else {
           loadStage(idx, true);
         }
