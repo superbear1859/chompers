@@ -380,7 +380,7 @@
           exitY: exitTarget.y,
           dir: i % 2 === 0 ? { x: -1, y: 0 } : { x: 1, y: 0 },
           state: i === 0 ? 'chase' : 'pen', // 'pen' | 'exiting' | 'chase' | 'frightened' | 'cooled'
-          releaseTimer: i === 0 ? 0 : 1.5 + i * 1.6,
+          releaseTimer: i === 0 ? 0 : 2.2 + i * 2.4,
           speed: levelCfg.bucketSpeed * TILE
         });
       });
@@ -400,15 +400,15 @@
     const hasWater = waterTimer > 0 || (levelCfg.isBoss && bossPhase === 2);
     if (!hasWater || splashCooldown > 0) return;
 
-    splashCooldown = 0.35;
-    const speed = 13.5 * TILE;
+    splashCooldown = 0.24;
+    const speed = 14.5 * TILE;
     splashes.push({
       x: player.x + player.dir.x * 12,
       y: player.y + player.dir.y * 12,
       vx: player.dir.x * speed,
       vy: player.dir.y * speed,
-      life: 0.34,
-      radius: 13
+      life: 0.45,
+      radius: 16
     });
     Chompers.Audio.sfx.waterSplash();
     spawnParticles(player.x + player.dir.x * 14, player.y + player.dir.y * 14, '#7dd3fc', 7, 85);
@@ -556,7 +556,7 @@
 
   function getBucketTarget(b) {
     const pTile = posToTile(player.x, player.y);
-    const scatterMode = (aiWaveTimer % 24) < 6;
+    const scatterMode = (aiWaveTimer % 22) < 9;
     if (scatterMode) return b.type.scatterTarget;
 
     if (b.type.id === 'chaser') {
@@ -634,7 +634,7 @@
           b.x = b.homeX;
           b.y = b.homeY;
           b.state = 'pen';
-          b.releaseTimer = 1.6;
+          b.releaseTimer = 3.2;
         } else {
           b.x += (dx / dist) * step;
           b.y += (dy / dist) * step;
@@ -699,14 +699,13 @@
       if (b.x < 0) b.x = W - 1;
       if (b.x >= W) b.x = 1;
 
-      // Player collision
-      if (Math.hypot(player.x - b.x, player.y - b.y) < 20) {
-        if (b.state === 'frightened') {
-          coolBucket(b);
-        } else if (player.invulnTimer <= 0) {
-          triggerKnockout(b.type, false);
-          return;
-        }
+      // Player collision (generous when splashing scared buckets, forgiving when dodging)
+      const pDist = Math.hypot(player.x - b.x, player.y - b.y);
+      if (b.state === 'frightened' && pDist < 23) {
+        coolBucket(b);
+      } else if (b.state !== 'frightened' && pDist < 16 && player.invulnTimer <= 0) {
+        triggerKnockout(b.type, false);
+        return;
       }
     }
   }
@@ -717,7 +716,7 @@
     if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
 
     // Smooth arena patrol + gentle homing toward Weird Guy
-    const speedMult = bossPhase === 2 ? 1.25 : 0.92;
+    const speedMult = bossPhase === 2 ? 1.05 : 0.82;
     const dxToP = player.x - boss.x;
     const dyToP = player.y - boss.y;
     const distToP = Math.max(1, Math.hypot(dxToP, dyToP));
@@ -725,8 +724,8 @@
     // Gently steer velocity toward player
     const desiredVx = (dxToP / distToP) * levelCfg.bucketSpeed * TILE * speedMult;
     const desiredVy = (dyToP / distToP) * levelCfg.bucketSpeed * TILE * speedMult;
-    boss.vx += (desiredVx - boss.vx) * Math.min(1, dt * 1.4);
-    boss.vy += (desiredVy - boss.vy) * Math.min(1, dt * 1.4);
+    boss.vx += (desiredVx - boss.vx) * Math.min(1, dt * 1.1);
+    boss.vy += (desiredVy - boss.vy) * Math.min(1, dt * 1.1);
 
     // Move & bounce off arena boundary/walls cleanly
     const margin = TILE * 1.5;
@@ -746,26 +745,26 @@
     // Fling lava drops!
     boss.flingTimer -= dt;
     if (boss.flingTimer <= 0) {
-      boss.flingTimer = bossPhase === 2 ? 1.15 : 2.1;
-      const count = bossPhase === 2 ? 3 : 1;
+      boss.flingTimer = bossPhase === 2 ? 1.75 : 2.8;
+      const count = bossPhase === 2 ? 2 : 1;
       const baseAng = Math.atan2(player.y - boss.y, player.x - boss.x);
       for (let i = 0; i < count; i++) {
-        const spread = count === 1 ? 0 : (i - 1) * 0.28;
+        const spread = count === 1 ? 0 : (i === 0 ? -0.22 : 0.22);
         const a = baseAng + spread;
-        const spd = (bossPhase === 2 ? 6.8 : 5.4) * TILE;
+        const spd = (bossPhase === 2 ? 5.0 : 4.2) * TILE;
         lavaDrops.push({
           x: boss.x,
           y: boss.y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          life: 1.9
+          life: 1.7
         });
       }
       Chompers.Audio.sfx.bossFling();
     }
 
     // Direct contact with Boss
-    if (Math.hypot(player.x - boss.x, player.y - boss.y) < 30 && player.invulnTimer <= 0) {
+    if (Math.hypot(player.x - boss.x, player.y - boss.y) < 25 && player.invulnTimer <= 0) {
       triggerKnockout(Chompers.BUCKET_TYPES[0], true);
     }
   }
@@ -836,7 +835,7 @@
 
       if (d.life <= 0 || hitWall) {
         if (bossPhase === 2 && !hitWall) {
-          lavaPuddles.push({ x: d.x, y: d.y, radius: 16, life: 4.5 });
+          lavaPuddles.push({ x: d.x, y: d.y, radius: 14, life: 2.8 });
         }
         spawnParticles(d.x, d.y, '#f97316', 6, 70);
         lavaDrops.splice(i, 1);
@@ -847,7 +846,7 @@
     for (let i = lavaPuddles.length - 1; i >= 0; i--) {
       const p = lavaPuddles[i];
       p.life -= dt;
-      if (Math.hypot(player.x - p.x, player.y - p.y) < p.radius + 4 && player.invulnTimer <= 0) {
+      if (Math.hypot(player.x - p.x, player.y - p.y) < p.radius + 1 && player.invulnTimer <= 0) {
         triggerKnockout(Chompers.BUCKET_TYPES[1], true);
         return;
       }
@@ -893,7 +892,7 @@
     player.y = player.spawnY;
     player.dir = { x: 1, y: 0 };
     player.nextDir = { x: 1, y: 0 };
-    player.invulnTimer = 2.2;
+    player.invulnTimer = 3.2;
     lavaDrops = [];
     lavaPuddles = [];
 
