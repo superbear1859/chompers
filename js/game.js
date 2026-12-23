@@ -1659,17 +1659,50 @@
     startCutscene('intro', () => loadStage(0, true));
   });
 
+  const btnResetProgress = document.getElementById('btn-reset-progress');
+  let resetConfirmArmed = false;
+  function disarmResetBtn() {
+    resetConfirmArmed = false;
+    btnResetProgress.textContent = '🗑️ RESET PROGRESS';
+  }
+
   document.getElementById('btn-stage-select').addEventListener('click', () => {
     Chompers.Audio.sfx.unlock();
+    disarmResetBtn();
     buildStageSelect();
     overlayTitle.classList.add('hidden');
     overlayStages.classList.remove('hidden');
   });
 
   document.getElementById('btn-stages-back').addEventListener('click', () => {
+    disarmResetBtn();
     overlayStages.classList.add('hidden');
     updateContinueButton();
     overlayTitle.classList.remove('hidden');
+  });
+
+  btnResetProgress.addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    if (!resetConfirmArmed) {
+      resetConfirmArmed = true;
+      btnResetProgress.textContent = '⚠️ CONFIRM RESET?';
+      return;
+    }
+    disarmResetBtn();
+    unlockedStage = 1;
+    highScore = 0;
+    score = 0;
+    lives = STARTING_LIVES;
+    currentLevelIdx = 0;
+    levelCfg = Chompers.LEVELS[0];
+    grid = Chompers.LEVELS[0].map.map((row) => row.split(''));
+    chocosLeft = 0;
+    clearRunState();
+    saveProgress();
+    buildStageSelect();
+    updateContinueButton();
+    syncHud();
+    Chompers.Audio.sfx.comicPop();
   });
 
   btnMute.addEventListener('click', () => {
