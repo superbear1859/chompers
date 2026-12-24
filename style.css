@@ -482,6 +482,21 @@ html, body {
   border-color: #fecaca;
 }
 
+.arcade-btn.practice {
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+  color: #1c1002;
+  border-color: #fef08a;
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.45);
+}
+
+.arcade-btn.practice:hover {
+  filter: brightness(1.08);
+}
+
+.practice-tabs {
+  margin-bottom: 10px;
+}
+
 .controls-legend {
   margin-top: 14px;
   padding-top: 10px;

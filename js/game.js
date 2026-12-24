@@ -45,11 +45,18 @@
 
   const overlayTitle = document.getElementById('overlay-title');
   const overlayStages = document.getElementById('overlay-stages');
+  const overlayPractice = document.getElementById('overlay-practice');
   const overlayPause = document.getElementById('overlay-pause');
   const overlayGameOver = document.getElementById('overlay-gameover');
   const overlayCutscene = document.getElementById('overlay-cutscene');
 
   const elStageGrid = document.getElementById('stage-grid');
+  const elPracticeGrid = document.getElementById('practice-grid');
+  const elPracticeSub = document.getElementById('practice-sub');
+  const btnPracticeTabLevels = document.getElementById('btn-practice-tab-levels');
+  const btnPracticeTabBosses = document.getElementById('btn-practice-tab-bosses');
+  const btnPausePractice = document.getElementById('btn-pause-practice');
+  const btnGoPractice = document.getElementById('btn-go-practice');
   const elGoScore = document.getElementById('go-score');
   const elGoHigh = document.getElementById('go-high');
   const elGoMsg = document.getElementById('gameover-msg');
@@ -76,6 +83,8 @@
   let highScore = 0;
   let unlockedStage = 1;
   let playerCount = 1;
+  let isPracticeMode = false;
+  let practiceTab = 'levels'; // 'levels' | 'bosses'
   let autoSaveTimer = 0;
   try {
     highScore = parseInt(localStorage.getItem('chompers_highscore') || '0', 10) || 0;
@@ -94,6 +103,7 @@
   }
 
   function saveRunState() {
+    if (isPracticeMode) return;
     if (!player || !grid || grid.length !== ROWS) return;
     if (mode !== 'playing' && mode !== 'paused' && mode !== 'ready') return;
     try {
@@ -324,6 +334,7 @@
   function hideAllOverlays() {
     overlayTitle.classList.add('hidden');
     overlayStages.classList.add('hidden');
+    overlayPractice.classList.add('hidden');
     overlayPause.classList.add('hidden');
     overlayGameOver.classList.add('hidden');
     overlayCutscene.classList.add('hidden');
@@ -350,7 +361,8 @@
       const p1L = (inRun && player) ? player.lives : perMax;
       elLives.textContent = p1L > 0 ? '😬'.repeat(p1L) : '💀';
     }
-    elStageLabel.textContent = `STAGE ${levelCfg.id} · ${levelCfg.name.toUpperCase()}`;
+    const prefix = isPracticeMode ? '🎯 PRACTICE · ' : '';
+    elStageLabel.textContent = `${prefix}STAGE ${levelCfg.id} · ${levelCfg.name.toUpperCase()}`;
     elChocoLeft.textContent = String(chocosLeft);
 
     // Water meter
@@ -1535,13 +1547,14 @@
 
     if (activePlayers().length === 0) {
       mode = 'gameover';
-      clearRunState();
+      if (!isPracticeMode) clearRunState();
       Chompers.Audio.setBgm('none');
       elGoScore.textContent = score.toLocaleString();
       elGoHigh.textContent = highScore.toLocaleString();
       elGoMsg.textContent = levelCfg.isBoss
-        ? 'The lava boss toasted your team! Try again!'
-        : `The lava buckets got you on Stage ${levelCfg.id}!`;
+        ? 'The boss toasted your team! Try again!'
+        : `The buckets got you on Stage ${levelCfg.id}!`;
+      btnGoPractice.classList.toggle('hidden', !isPracticeMode);
       overlayGameOver.classList.remove('hidden');
       return;
     }
@@ -1576,6 +1589,15 @@
     mode = 'stageclear';
     stageClearTimer = 2.1;
     Chompers.Audio.setBgm('none');
+
+    if (isPracticeMode) {
+      Chompers.Audio.sfx.stageClear();
+      showBanner(
+        levelCfg.isBoss ? 'BOSS PRACTICE CLEAR!!' : 'PRACTICE CLEAR!!',
+        'RETURNING TO PRACTICE MENU...'
+      );
+      return;
+    }
 
     const nextUnlock = Math.min(Chompers.LEVELS.length, levelCfg.id + 1);
     if (nextUnlock > unlockedStage) {
@@ -1639,6 +1661,10 @@
       stageClearTimer -= dt;
       if (stageClearTimer <= 0) {
         hideBanner();
+        if (isPracticeMode) {
+          showPracticeScreen();
+          return;
+        }
         if (currentLevelIdx < Chompers.LEVELS.length - 1) {
           const wasBoss = levelCfg.isBoss;
           const prevStageId = levelCfg.id;
@@ -1919,6 +1945,7 @@
     if (mode === 'playing' || mode === 'paused') {
       saveRunState();
     }
+    isPracticeMode = false;
     mode = 'title';
     Chompers.Audio.setBgm('none');
     hideAllOverlays();
@@ -1926,6 +1953,64 @@
     updateContinueButton();
     overlayTitle.classList.remove('hidden');
     syncHud();
+  }
+
+  function showPracticeScreen(tab = practiceTab) {
+    practiceTab = tab;
+    mode = 'title';
+    Chompers.Audio.setBgm('none');
+    hideAllOverlays();
+    hideBanner();
+    buildPracticeMenu();
+    overlayPractice.classList.remove('hidden');
+    syncHud();
+  }
+
+  function buildPracticeMenu() {
+    elPracticeGrid.innerHTML = '';
+    const isBossTab = practiceTab === 'bosses';
+    btnPracticeTabLevels.classList.toggle('active', !isBossTab);
+    btnPracticeTabLevels.setAttribute('aria-selected', String(!isBossTab));
+    btnPracticeTabBosses.classList.toggle('active', isBossTab);
+    btnPracticeTabBosses.setAttribute('aria-selected', String(isBossTab));
+    elPracticeSub.textContent = isBossTab
+      ? 'Choose any boss fight to practice straight away!'
+      : 'Choose any of the 60 stages to practice — won\'t change campaign progress!';
+
+    const variantIcon = {
+      king: '👑',
+      emperor: '🔥👑',
+      phantom: '👻',
+      titan: '🌋',
+      overlord: '🌌'
+    };
+
+    Chompers.LEVELS.forEach((lvl, idx) => {
+      if (isBossTab && !lvl.isBoss) return;
+      const btn = document.createElement('button');
+      btn.className = 'stage-btn';
+      const variant = lvl.bossVariant || (lvl.isEmperor ? 'emperor' : 'king');
+      const icon = lvl.isBoss ? (variantIcon[variant] || '👑') : '';
+      const meta = lvl.isBoss
+        ? `${lvl.bossMaxHp || 14} HP · ${lvl.guardCount || 2} Guards · ${lvl.subtitle}`
+        : lvl.subtitle;
+      btn.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="stage-swatch" style="background:${lvl.wallColor};box-shadow:0 0 8px ${lvl.wallColor};"></span>
+          <div>
+            <div class="stage-btn-name">${isBossTab ? `${icon} ${lvl.name} (Stage ${lvl.id})` : `Stage ${lvl.id}: ${lvl.name}${lvl.isBoss ? ' 👑' : ''}`}</div>
+            <div class="stage-btn-desc">${meta}</div>
+          </div>
+        </div>
+        <span>🎯</span>
+      `;
+      btn.addEventListener('click', () => {
+        Chompers.Audio.sfx.unlock();
+        isPracticeMode = true;
+        loadStage(idx, true);
+      });
+      elPracticeGrid.appendChild(btn);
+    });
   }
 
   function buildStageSelect() {
@@ -1947,6 +2032,7 @@
       `;
       btn.addEventListener('click', () => {
         Chompers.Audio.sfx.unlock();
+        isPracticeMode = false;
         if (lvl.id === 1) {
           startCutscene('intro', () => loadStage(0, true));
         } else if (lvl.isBoss) {
@@ -1962,6 +2048,7 @@
   function togglePause() {
     if (mode === 'playing') {
       mode = 'paused';
+      btnPausePractice.classList.toggle('hidden', !isPracticeMode);
       overlayPause.classList.remove('hidden');
     } else if (mode === 'paused') {
       mode = 'playing';
@@ -2213,13 +2300,46 @@
   // Buttons
   btnContinue.addEventListener('click', () => {
     Chompers.Audio.sfx.unlock();
+    isPracticeMode = false;
     resumeSavedRun();
   });
 
   document.getElementById('btn-start-campaign').addEventListener('click', () => {
     Chompers.Audio.sfx.unlock();
+    isPracticeMode = false;
     clearRunState();
     startCutscene('intro', () => loadStage(0, true));
+  });
+
+  document.getElementById('btn-practice-mode').addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    showPracticeScreen('levels');
+  });
+
+  btnPracticeTabLevels.addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    practiceTab = 'levels';
+    buildPracticeMenu();
+    Chompers.Audio.sfx.comicPop();
+  });
+
+  btnPracticeTabBosses.addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    practiceTab = 'bosses';
+    buildPracticeMenu();
+    Chompers.Audio.sfx.comicPop();
+  });
+
+  document.getElementById('btn-practice-back').addEventListener('click', () => {
+    showTitleScreen();
+  });
+
+  btnPausePractice.addEventListener('click', () => {
+    showPracticeScreen();
+  });
+
+  btnGoPractice.addEventListener('click', () => {
+    showPracticeScreen();
   });
 
   const btnResetProgress = document.getElementById('btn-reset-progress');

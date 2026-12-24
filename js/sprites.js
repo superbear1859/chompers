@@ -385,31 +385,33 @@
       ctx.shadowColor = isFlashWhite ? '#ffffff' : '#38bdf8';
       ctx.shadowBlur = 12;
     } else {
-      ctx.shadowColor = type.glowColor;
-      ctx.shadowBlur = isBoss ? 18 : 11;
+      ctx.shadowColor = isBoss ? '#38bdf8' : '#0ea5e9';
+      ctx.shadowBlur = isBoss ? 16 : 9;
     }
 
-    // Wire handle arching over top
-    ctx.strokeStyle = isCooled ? '#64748b' : '#cbd5e1';
-    ctx.lineWidth = 2.0;
+    // Rope / wooden handle arching over top
+    ctx.strokeStyle = isCooled ? '#64748b' : '#d97706';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(0, -5, 10.5, Math.PI * 1.08, Math.PI * -0.08, false);
     ctx.stroke();
 
-    // Bucket metallic body (trapezoid)
+    // Wooden bucket body (trapezoid with warm oak wood gradient)
     const bodyGrad = ctx.createLinearGradient(-11, 0, 11, 0);
     if (isCooled) {
-      bodyGrad.addColorStop(0, '#334155');
-      bodyGrad.addColorStop(0.5, '#64748b');
-      bodyGrad.addColorStop(1, '#1e293b');
+      bodyGrad.addColorStop(0, '#3b2416');
+      bodyGrad.addColorStop(0.5, '#5c3a21');
+      bodyGrad.addColorStop(1, '#29170d');
     } else if (state === 'frightened') {
-      bodyGrad.addColorStop(0, isFlashWhite ? '#e2e8f0' : '#1e3a8a');
-      bodyGrad.addColorStop(0.5, isFlashWhite ? '#ffffff' : '#3b82f6');
-      bodyGrad.addColorStop(1, isFlashWhite ? '#cbd5e1' : '#1d4ed8');
+      bodyGrad.addColorStop(0, isFlashWhite ? '#e2e8f0' : '#7c4a21');
+      bodyGrad.addColorStop(0.5, isFlashWhite ? '#ffffff' : '#c08457');
+      bodyGrad.addColorStop(1, isFlashWhite ? '#cbd5e1' : '#5c3415');
     } else {
-      bodyGrad.addColorStop(0, '#334155');
-      bodyGrad.addColorStop(0.45, '#94a3b8');
-      bodyGrad.addColorStop(1, '#1e293b');
+      bodyGrad.addColorStop(0, '#6b3410');
+      bodyGrad.addColorStop(0.32, '#b45309');
+      bodyGrad.addColorStop(0.55, '#d97706');
+      bodyGrad.addColorStop(0.82, '#92400e');
+      bodyGrad.addColorStop(1, '#5a2a0c');
     }
 
     ctx.fillStyle = bodyGrad;
@@ -422,9 +424,39 @@
     ctx.lineTo(-8.5, 11.5);
     ctx.closePath();
     ctx.fill();
+
+    // Vertical wooden plank stave lines
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = isFlashWhite ? '#94a3b8' : '#451a03';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-6, -5.5); ctx.lineTo(-4.8, 11);
+    ctx.moveTo(0, -5.5); ctx.lineTo(0, 11);
+    ctx.moveTo(6, -5.5); ctx.lineTo(4.8, 11);
     ctx.stroke();
 
-    // Glowing molten lava top (or cooled obsidian / frightened steaming water)
+    // Two dark iron barrel hoops around the wooden bucket
+    ctx.strokeStyle = isCooled ? '#475569' : '#334155';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-10.4, -1.2); ctx.quadraticCurveTo(0, 0.8, 10.4, -1.2);
+    ctx.moveTo(-9.1, 7.2); ctx.quadraticCurveTo(0, 9.0, 9.1, 7.2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Re-stroke outer wood bucket outline crisply
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-11, -6);
+    ctx.lineTo(11, -6);
+    ctx.lineTo(8.5, 11.5);
+    ctx.lineTo(-8.5, 11.5);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Water-filled top (or cooled obsidian/ice)
     if (isCooled) {
       // Cracked dark obsidian chunk
       ctx.fillStyle = '#1e1b4b';
@@ -443,34 +475,50 @@
       ctx.arc(4, -10 - sOff * 0.8, 1.9, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      const lavaFill = state === 'frightened'
-        ? (isFlashWhite ? '#ffffff' : '#7dd3fc')
-        : type.lavaColor;
-      const rimFill = state === 'frightened'
-        ? '#e0f2fe'
-        : type.rimColor;
+      const waterFill = state === 'frightened'
+        ? (isFlashWhite ? '#ffffff' : '#bae6fd')
+        : '#0ea5e9';
+      const waterHighlight = state === 'frightened'
+        ? '#f0f9ff'
+        : '#7dd3fc';
+      const rimWood = '#78350f';
 
-      ctx.fillStyle = lavaFill;
+      // Wooden top rim outer lip
+      ctx.fillStyle = rimWood;
       ctx.beginPath();
-      ctx.ellipse(0, -6, 11.2, 4.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -6, 11.4, 4.6, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = rimFill;
+      ctx.strokeStyle = INK;
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // Animated lava drips over the rim
-      const drip = Math.sin(time * 9) * 1.4;
-      ctx.fillStyle = lavaFill;
+      // Shimmering blue water inside the wooden bucket
+      ctx.fillStyle = waterFill;
       ctx.beginPath();
-      ctx.arc(-6, -3.5 + drip * 0.4, 2.3, 0, Math.PI * 2);
-      ctx.arc(5.5, -2.8 - drip * 0.4, 2.1, 0, Math.PI * 2);
+      ctx.ellipse(0, -6, 9.5, 3.4, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bubbling lava pop
-      const bR = 1.5 + Math.abs(Math.sin(time * 7 + x)) * 1.8;
-      ctx.fillStyle = rimFill;
+      // Water surface ripple highlight
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = waterHighlight;
+      const waveOff = Math.sin(time * 6 + x * 0.1) * 1.4;
       ctx.beginPath();
-      ctx.arc(Math.sin(time * 3) * 4, -7.5, bR, 0, Math.PI * 2);
+      ctx.ellipse(waveOff * 0.5, -6.3, 5.5, 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Animated water droplets splashing over the wooden rim
+      const drip = Math.sin(time * 9) * 1.4;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(-6, -3.5 + drip * 0.4, 2.0, 0, Math.PI * 2);
+      ctx.arc(5.5, -2.8 - drip * 0.4, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sparkling water bubble pop
+      const bR = 1.3 + Math.abs(Math.sin(time * 7 + x)) * 1.4;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(Math.sin(time * 3) * 4, -7.2, bR, 0, Math.PI * 2);
       ctx.fill();
     }
 

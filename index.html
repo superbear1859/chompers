@@ -89,6 +89,7 @@
               <button id="btn-continue" class="arcade-btn continue hidden">▶ CONTINUE</button>
               <button id="btn-start-campaign" class="arcade-btn primary">▶ START CAMPAIGN</button>
               <button id="btn-stage-select" class="arcade-btn secondary">🗺️ STAGE SELECT</button>
+              <button id="btn-practice-mode" class="arcade-btn practice">🎯 PRACTICE MODE</button>
             </div>
             <div id="controls-legend" class="controls-legend">
               <span><strong>Move:</strong> Arrows / WASD / Swipe</span>
@@ -111,6 +112,22 @@
           </div>
         </div>
 
+        <!-- Practice Mode Overlay (Levels + Boss Fights) -->
+        <div id="overlay-practice" class="overlay-screen hidden">
+          <div class="modal-card">
+            <h2 class="modal-title">🎯 PRACTICE MODE</h2>
+            <p id="practice-sub" class="modal-sub">Pick any level or boss fight to practice — won't change campaign progress!</p>
+            <div class="mode-toggle practice-tabs" role="tablist" aria-label="Practice Type">
+              <button id="btn-practice-tab-levels" class="mode-pill active" role="tab" aria-selected="true">🗺️ PRACTICE LEVELS</button>
+              <button id="btn-practice-tab-bosses" class="mode-pill" role="tab" aria-selected="false">👑 PRACTICE BOSSES</button>
+            </div>
+            <div id="practice-grid" class="stage-grid"></div>
+            <div class="modal-actions">
+              <button id="btn-practice-back" class="arcade-btn secondary">← BACK</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Pause Overlay -->
         <div id="overlay-pause" class="overlay-screen hidden">
           <div class="modal-card compact">
@@ -118,6 +135,7 @@
             <div class="modal-actions vertical">
               <button id="btn-resume" class="arcade-btn primary">▶ RESUME</button>
               <button id="btn-restart-stage" class="arcade-btn secondary">↻ RESTART STAGE</button>
+              <button id="btn-pause-practice" class="arcade-btn practice hidden">🎯 PRACTICE MENU</button>
               <button id="btn-quit-title" class="arcade-btn danger">🏠 TITLE SCREEN</button>
             </div>
           </div>
@@ -134,6 +152,7 @@
             </div>
             <div class="modal-actions vertical">
               <button id="btn-retry-stage" class="arcade-btn primary">🔥 RETRY STAGE</button>
+              <button id="btn-go-practice" class="arcade-btn practice hidden">🎯 PRACTICE MENU</button>
               <button id="btn-go-title" class="arcade-btn secondary">🏠 TITLE SCREEN</button>
             </div>
           </div>
