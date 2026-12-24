@@ -76,6 +76,7 @@
   const btnMode1p = document.getElementById('btn-mode-1p');
   const btnMode2p = document.getElementById('btn-mode-2p');
   const btnMode3p = document.getElementById('btn-mode-3p');
+  const btnMode4p = document.getElementById('btn-mode-4p');
   const elControlsLegend = document.getElementById('controls-legend');
 
   // --- PERSISTENCE ---
@@ -90,7 +91,7 @@
     highScore = parseInt(localStorage.getItem('chompers_highscore') || '0', 10) || 0;
     unlockedStage = Math.max(1, Math.min(Chompers.LEVELS.length, parseInt(localStorage.getItem('chompers_unlocked') || '1', 10) || 1));
     const savedPc = parseInt(localStorage.getItem('chompers_player_count') || '0', 10);
-    if (savedPc >= 1 && savedPc <= 3) playerCount = savedPc;
+    if (savedPc >= 1 && savedPc <= 4) playerCount = savedPc;
     else if (localStorage.getItem('chompers_two_player') === '1') playerCount = 2;
   } catch (_) {}
 
@@ -136,6 +137,13 @@
           dir: player3.dir,
           nextDir: player3.nextDir,
           lives: player3.lives
+        } : null,
+        player4: player4 ? {
+          x: player4.x,
+          y: player4.y,
+          dir: player4.dir,
+          nextDir: player4.nextDir,
+          lives: player4.lives
         } : null,
         waterTimer,
         waterMax,
@@ -198,7 +206,7 @@
   const BOSS_LIVES = 3;
   const maxLivesFor = (cfg, count = playerCount, practice = isPracticeMode) => {
     const base = (cfg && cfg.isBoss ? BOSS_LIVES : STARTING_LIVES) + (cfg && cfg.id >= 31 ? 1 : 0);
-    const penalty = count === 3 ? 2 : (count === 2 ? 1 : 0);
+    const penalty = count >= 4 ? 3 : (count === 3 ? 2 : (count === 2 ? 1 : 0));
     const perPlayer = Math.max(1, base - penalty);
     return practice ? perPlayer * 2 : perPlayer;
   };
@@ -211,6 +219,7 @@
   let player = null;
   let player2 = null;
   let player3 = null;
+  let player4 = null;
   let buckets = [];
   let boss = null;
   let bossPhase = 1;
@@ -220,6 +229,7 @@
   let splashCooldown = 0;
   let splashCooldown2 = 0;
   let splashCooldown3 = 0;
+  let splashCooldown4 = 0;
   let bucketCombo = 0;
 
   function activePlayers() {
@@ -227,6 +237,7 @@
     if (player && player.lives > 0) list.push(player);
     if (player2 && player2.lives > 0) list.push(player2);
     if (player3 && player3.lives > 0) list.push(player3);
+    if (player4 && player4.lives > 0) list.push(player4);
     return list;
   }
 
@@ -356,6 +367,10 @@
       if (playerCount >= 3) {
         const p3L = (inRun && player3) ? player3.lives : perMax;
         parts.push(`P3:${p3L > 0 ? '😬'.repeat(p3L) : '💀'}`);
+      }
+      if (playerCount >= 4) {
+        const p4L = (inRun && player4) ? player4.lives : perMax;
+        parts.push(`P4:${p4L > 0 ? '😬'.repeat(p4L) : '💀'}`);
       }
       elLives.textContent = parts.join(' ');
     } else {
@@ -536,7 +551,8 @@
       invulnTimer: 0,
       lives: perPlayerLives,
       isPlayer2: false,
-      isPlayer3: false
+      isPlayer3: false,
+      isPlayer4: false
     };
 
     const openAdj = [];
@@ -562,7 +578,8 @@
         invulnTimer: 0,
         lives: perPlayerLives,
         isPlayer2: true,
-        isPlayer3: false
+        isPlayer3: false,
+        isPlayer4: false
       };
     } else {
       player2 = null;
@@ -582,10 +599,32 @@
         invulnTimer: 0,
         lives: perPlayerLives,
         isPlayer2: false,
-        isPlayer3: true
+        isPlayer3: true,
+        isPlayer4: false
       };
     } else {
       player3 = null;
+    }
+
+    if (playerCount >= 4) {
+      const p4Spawn = openAdj[2] || openAdj[1] || openAdj[0] || playerSpawn;
+      player4 = {
+        x: p4Spawn.x,
+        y: p4Spawn.y,
+        spawnX: p4Spawn.x,
+        spawnY: p4Spawn.y,
+        dir: { x: -1, y: 0 },
+        nextDir: { x: -1, y: 0 },
+        speed: levelCfg.playerSpeed * TILE,
+        chompPhase: 0,
+        invulnTimer: 0,
+        lives: perPlayerLives,
+        isPlayer2: false,
+        isPlayer3: false,
+        isPlayer4: true
+      };
+    } else {
+      player4 = null;
     }
 
     waterTimer = 0;
@@ -593,6 +632,7 @@
     splashCooldown = 0;
     splashCooldown2 = 0;
     splashCooldown3 = 0;
+    splashCooldown4 = 0;
     bucketCombo = 0;
     bonusItem = null;
     bonusSpawned = false;
@@ -671,7 +711,7 @@
       return;
     }
     const savedPc = saved.playerCount || (saved.twoPlayer ? 2 : 1);
-    if (savedPc >= 1 && savedPc <= 3) {
+    if (savedPc >= 1 && savedPc <= 4) {
       playerCount = savedPc;
       syncModeUi();
     }
@@ -721,6 +761,16 @@
         : cap;
       player3.invulnTimer = 2.0;
     }
+    if (player4 && saved.player4) {
+      player4.x = saved.player4.x;
+      player4.y = saved.player4.y;
+      player4.dir = { ...saved.player4.dir };
+      player4.nextDir = { ...saved.player4.nextDir };
+      player4.lives = typeof saved.player4.lives === 'number'
+        ? Math.max(0, Math.min(cap, saved.player4.lives))
+        : cap;
+      player4.invulnTimer = 2.0;
+    }
     lives = activePlayers().reduce((sum, p) => sum + p.lives, 0);
     waterTimer = saved.waterTimer || 0;
     waterMax = saved.waterMax || levelCfg.waterDuration;
@@ -752,7 +802,7 @@
     saveRunState();
   }
 
-  // --- WATER SPLASH ACTION (AUTO-AIM + MANUAL FOR P1 & P2) ---
+  // --- WATER SPLASH ACTION (AUTO-AIM + MANUAL FOR ALL CO-OP PLAYERS) ---
   function hasLineOfSight(x1, y1, x2, y2) {
     const dist = Math.hypot(x2 - x1, y2 - y1);
     const steps = Math.max(1, Math.ceil(dist / 10));
@@ -793,7 +843,8 @@
     const len = Math.hypot(dx, dy) || 1;
     const ux = dx / len;
     const uy = dy / len;
-    if (shooter === player3) splashCooldown3 = cooldown;
+    if (shooter === player4) splashCooldown4 = cooldown;
+    else if (shooter === player3) splashCooldown3 = cooldown;
     else if (shooter === player2) splashCooldown2 = cooldown;
     else splashCooldown = cooldown;
     const speed = 14.5 * TILE;
@@ -812,9 +863,9 @@
   function triggerWaterSplash(playerIdx = 0) {
     if (mode !== 'playing') return;
     const idx = playerIdx === true ? 1 : (playerIdx === false ? 0 : playerIdx);
-    const shooter = idx === 2 ? player3 : (idx === 1 ? player2 : player);
+    const shooter = idx === 3 ? player4 : (idx === 2 ? player3 : (idx === 1 ? player2 : player));
     if (!shooter || shooter.lives <= 0) return;
-    const cd = idx === 2 ? splashCooldown3 : (idx === 1 ? splashCooldown2 : splashCooldown);
+    const cd = idx === 3 ? splashCooldown4 : (idx === 2 ? splashCooldown3 : (idx === 1 ? splashCooldown2 : splashCooldown));
     const hasWater = waterTimer > 0 || (levelCfg.isBoss && bossPhase >= 2);
     if (!hasWater || cd > 0) return;
 
@@ -1530,6 +1581,7 @@
       victim: hitP,
       isPlayer2: hitP === player2,
       isPlayer3: hitP === player3,
+      isPlayer4: hitP === player4,
       bucketType,
       isBoss,
       isPractice: isPracticeMode,
@@ -1565,7 +1617,7 @@
       // Respawn the hit player with brief invincibility & clear immediate hazards
       victim.x = victim.spawnX;
       victim.y = victim.spawnY;
-      victim.dir = victim.isPlayer2 ? { x: -1, y: 0 } : { x: 1, y: 0 };
+      victim.dir = (victim.isPlayer2 || victim.isPlayer4) ? { x: -1, y: 0 } : { x: 1, y: 0 };
       victim.nextDir = { ...victim.dir };
       victim.invulnTimer = 3.2;
       // Nudge any bucket that is right on top of respawn
@@ -1576,7 +1628,7 @@
         }
       });
     } else {
-      const label = victim.isPlayer3 ? 'P3 KO!' : (victim.isPlayer2 ? 'P2 KO!' : 'P1 KO!');
+      const label = victim.isPlayer4 ? 'P4 KO!' : (victim.isPlayer3 ? 'P3 KO!' : (victim.isPlayer2 ? 'P2 KO!' : 'P1 KO!'));
       floatTexts.push({ x: victim.x, y: victim.y - 14, text: `💀 ${label}`, color: '#f87171', life: 1.4, maxLife: 1.4 });
     }
 
@@ -1700,6 +1752,7 @@
     if (splashCooldown > 0) splashCooldown = Math.max(0, splashCooldown - dt);
     if (splashCooldown2 > 0) splashCooldown2 = Math.max(0, splashCooldown2 - dt);
     if (splashCooldown3 > 0) splashCooldown3 = Math.max(0, splashCooldown3 - dt);
+    if (splashCooldown4 > 0) splashCooldown4 = Math.max(0, splashCooldown4 - dt);
 
     // Stage 6+ Power-Up timers & spawning
     let puHudDirty = false;
@@ -1859,6 +1912,7 @@
         invuln: p.invulnTimer > 0,
         isInterruptingGuy: Boolean(p.isPlayer2),
         isWrongGuy: Boolean(p.isPlayer3),
+        isCabilo: Boolean(p.isPlayer4),
         time: elapsedTime
       });
     }
@@ -2068,6 +2122,7 @@
   const heldDirs = [];
   const heldDirs2 = [];
   const heldDirs3 = [];
+  const heldDirs4 = [];
   function keyToArrowDir(key) {
     if (key === 'arrowup') return 'up';
     if (key === 'arrowdown') return 'down';
@@ -2089,11 +2144,18 @@
     if (key === 'l') return 'right';
     return null;
   }
+  function keyToP4Dir(key, code) {
+    if (key === 't' || code === 'Numpad8') return 'up';
+    if (key === 'g' || code === 'Numpad5') return 'down';
+    if (key === 'f' || code === 'Numpad4') return 'left';
+    if (key === 'h' || code === 'Numpad6') return 'right';
+    return null;
+  }
 
   function setDesiredDir(dirKey, playerIdx = 0) {
     const d = DIRS[dirKey];
     const idx = playerIdx === true ? 1 : (playerIdx === false ? 0 : playerIdx);
-    const target = idx === 2 ? player3 : (idx === 1 ? player2 : player);
+    const target = idx === 3 ? player4 : (idx === 2 ? player3 : (idx === 1 ? player2 : player));
     if (!d || !target) return;
     target.nextDir = { ...d };
   }
@@ -2102,9 +2164,16 @@
     btnMode1p.classList.toggle('active', playerCount === 1);
     btnMode2p.classList.toggle('active', playerCount === 2);
     btnMode3p.classList.toggle('active', playerCount === 3);
+    btnMode4p.classList.toggle('active', playerCount === 4);
     document.getElementById('title-hero-art').innerHTML = Chompers.Comics.renderTitleHeroSvg(playerCount);
     if (elControlsLegend) {
-      if (playerCount === 3) {
+      if (playerCount === 4) {
+        elControlsLegend.innerHTML =
+          '<span><strong>P1 (Weird Guy):</strong> Arrows + Space</span>' +
+          '<span><strong>P2 (Interrupting Guy):</strong> WASD + E</span>' +
+          '<span><strong>P3 (Wrong Guy):</strong> IJKL + O/U</span>' +
+          '<span><strong>P4 (Cabilo):</strong> TFGH / Num8456 + R/Y</span>';
+      } else if (playerCount === 3) {
         elControlsLegend.innerHTML =
           '<span><strong>P1 (Weird Guy):</strong> Arrows + Space</span>' +
           '<span><strong>P2 (Interrupting Guy):</strong> WASD + E</span>' +
@@ -2126,6 +2195,7 @@
   global.addEventListener('keydown', (e) => {
     Chompers.Audio.sfx.unlock();
     const key = e.key.toLowerCase();
+    const code = e.code || '';
 
     if (mode === 'cutscene') {
       if (key === ' ' || key === 'enter' || key === 'arrowright') {
@@ -2155,6 +2225,7 @@
     const arrowDir = keyToArrowDir(key);
     const wasdDir = keyToWasdDir(key);
     const ijklDir = keyToIjklDir(key);
+    const p4Dir = keyToP4Dir(key, code);
 
     if (playerCount >= 2) {
       if (arrowDir) {
@@ -2175,15 +2246,24 @@
         if (idx !== -1) heldDirs3.splice(idx, 1);
         heldDirs3.push(ijklDir);
         setDesiredDir(ijklDir, 2);
+      } else if (playerCount >= 4 && p4Dir) {
+        e.preventDefault();
+        const idx = heldDirs4.indexOf(p4Dir);
+        if (idx !== -1) heldDirs4.splice(idx, 1);
+        heldDirs4.push(p4Dir);
+        setDesiredDir(p4Dir, 3);
       } else if (key === ' ' || key === 'enter') {
         e.preventDefault();
         triggerWaterSplash(0);
-      } else if (key === 'e' || key === 'f' || key === 'shift') {
+      } else if (key === 'e' || key === 'q' || key === 'shift' || (playerCount < 4 && key === 'f')) {
         e.preventDefault();
         triggerWaterSplash(1);
-      } else if (playerCount >= 3 && (key === 'o' || key === 'u' || key === 'h')) {
+      } else if (playerCount >= 3 && (key === 'o' || key === 'u' || (playerCount < 4 && key === 'h'))) {
         e.preventDefault();
         triggerWaterSplash(2);
+      } else if (playerCount >= 4 && (key === 'r' || key === 'y' || code === 'Numpad0' || code === 'Numpad7')) {
+        e.preventDefault();
+        triggerWaterSplash(3);
       }
     } else {
       const dir = arrowDir || wasdDir;
@@ -2202,9 +2282,11 @@
 
   global.addEventListener('keyup', (e) => {
     const key = e.key.toLowerCase();
+    const code = e.code || '';
     const arrowDir = keyToArrowDir(key);
     const wasdDir = keyToWasdDir(key);
     const ijklDir = keyToIjklDir(key);
+    const p4Dir = keyToP4Dir(key, code);
     if (playerCount >= 2) {
       if (arrowDir) {
         const idx = heldDirs.indexOf(arrowDir);
@@ -2218,6 +2300,10 @@
         const idx = heldDirs3.indexOf(ijklDir);
         if (idx !== -1) heldDirs3.splice(idx, 1);
         if (heldDirs3.length > 0) setDesiredDir(heldDirs3[heldDirs3.length - 1], 2);
+      } else if (playerCount >= 4 && p4Dir) {
+        const idx = heldDirs4.indexOf(p4Dir);
+        if (idx !== -1) heldDirs4.splice(idx, 1);
+        if (heldDirs4.length > 0) setDesiredDir(heldDirs4[heldDirs4.length - 1], 3);
       }
     } else {
       const dir = arrowDir || wasdDir;
@@ -2232,6 +2318,7 @@
     heldDirs.length = 0;
     heldDirs2.length = 0;
     heldDirs3.length = 0;
+    heldDirs4.length = 0;
   });
 
   // Swipe controls on canvas frame
@@ -2287,7 +2374,7 @@
     btnDpadToggle.classList.toggle('active', !elTouchControls.classList.contains('hidden'));
   });
 
-  // 1P / 2P / 3P Mode Toggle Buttons
+  // 1P / 2P / 3P / 4P Mode Toggle Buttons
   function setPlayerMode(n) {
     Chompers.Audio.sfx.unlock();
     playerCount = n;
@@ -2300,6 +2387,7 @@
   btnMode1p.addEventListener('click', () => setPlayerMode(1));
   btnMode2p.addEventListener('click', () => setPlayerMode(2));
   btnMode3p.addEventListener('click', () => setPlayerMode(3));
+  btnMode4p.addEventListener('click', () => setPlayerMode(4));
 
   // Buttons
   btnContinue.addEventListener('click', () => {
@@ -2385,6 +2473,7 @@
     player = null;
     player2 = null;
     player3 = null;
+    player4 = null;
     grid = Chompers.LEVELS[0].map.map((row) => row.split(''));
     chocosLeft = 0;
     clearRunState();

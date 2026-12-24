@@ -789,6 +789,43 @@
     </g>`;
   }
 
+  // Player 4: Cabilo (wearing elastic underwear bands as suspenders! Modular for future style tweaks)
+  function cabiloSvg({ x = 280, y = 344, scale = 0.58, rot = 0, mouth = 'chomp', arms = 'up', waterAura = false }) {
+    const suspendersSvg = `<g>
+      <!-- Elastic underwear waistband -->
+      <rect x="-24" y="34" width="48" height="10" rx="3" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
+      <line x1="-22" y1="39" x2="22" y2="39" stroke="#FFF7ED" stroke-width="2" stroke-dasharray="6 4"/>
+      <!-- Underwear-band suspender straps over shoulders -->
+      <path d="M -14 35 L -10 -4 Q -4 -10 2 -4" fill="none" stroke="${INK}" stroke-width="9.5" stroke-linecap="round"/>
+      <path d="M -14 35 L -10 -4" fill="none" stroke="#FB923C" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M -14 35 L -10 -4" fill="none" stroke="#FFF7ED" stroke-width="1.8" stroke-dasharray="4 4"/>
+      <path d="M 14 35 L 10 -4" fill="none" stroke="${INK}" stroke-width="9.5" stroke-linecap="round"/>
+      <path d="M 14 35 L 10 -4" fill="none" stroke="#FB923C" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M 14 35 L 10 -4" fill="none" stroke="#FFF7ED" stroke-width="1.8" stroke-dasharray="4 4"/>
+      <!-- Suspender clips -->
+      <rect x="-17" y="30" width="6" height="6" rx="1.5" fill="#FDE047" stroke="${INK}" stroke-width="2"/>
+      <rect x="11" y="30" width="6" height="6" rx="1.5" fill="#FDE047" stroke="${INK}" stroke-width="2"/>
+    </g>`;
+    const torso = `<path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`;
+    const legs = `<path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
+    const armSvg = arms === 'up'
+      ? `<path d="M -11 12 L -50 -20 M 11 12 L 50 -16" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`
+      : `<path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
+    const eyebrows = `<path d="M -25 -108 L 0 -70 L 25 -108" fill="none" stroke="#FB923C" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M -25 -108 L 0 -70 L 25 -108" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const eyeSvg = `<path d="M -12 -75 L -11 -56 M 12 -75 L 13 -56" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    const mouthSvg = mouth === 'chomp'
+      ? `<ellipse cx="0" cy="-34" rx="22" ry="24" fill="${INK}"/><path d="M -16 -46 L -8 -36 L 0 -46 L 8 -36 L 16 -46" fill="#FFF"/>`
+      : `<ellipse cx="0" cy="-36" rx="12" ry="17" fill="${INK}"/>`;
+    const aura = waterAura
+      ? `<circle cx="0" cy="-10" r="90" fill="#FFEDD5" opacity="0.45" stroke="#FB923C" stroke-width="3" stroke-dasharray="10 6"/>`
+      : '';
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
+      ${aura}${legs}${torso}${suspendersSvg}${armSvg}${head}${eyebrows}${eyeSvg}${mouthSvg}
+    </g>`;
+  }
+
   const THREE_P_LINES = {
     intro: [
       ['HI!! I AM THE WRONG GUY!!', '(YES, IN UNDERPANTS!)'],
@@ -802,6 +839,19 @@
     ]
   };
 
+  const FOUR_P_LINES = {
+    intro: [
+      ['CABILO REPORTING IN!!', 'SUSPENDER BANDS READY!!'],
+      ['4-PLAYER CO-OP!!', 'NO BUCKET CAN STOP US!!'],
+      ['LET\'S CHOMP EVERY', 'CHOCOLATE TOGETHER!!']
+    ],
+    victory: [
+      ['CABILO + THE SQUAD', 'DID IT!!'],
+      ['UNDERWEAR SUSPENDERS', 'FOR THE WIN!!'],
+      ['BEST 4-PLAYER TEAM', 'IN HISTORY!!']
+    ]
+  };
+
   function getCutscene(key, players = 1) {
     const base = CUTSCENES[key];
     const count = typeof players === 'boolean' ? (players ? 2 : 1) : (players || 1);
@@ -809,6 +859,7 @@
 
     const custom2 = TWO_P_LINES[key];
     const custom3 = THREE_P_LINES[key];
+    const custom4 = FOUR_P_LINES[key];
     const panels = base.panels.map((svgStr, idx) => {
       const lines2 = (custom2 && custom2[idx])
         ? custom2[idx]
@@ -829,13 +880,29 @@
           ? custom3[idx]
           : (idx === 0
             ? ['HI!! WRONG GUY HERE!!', '(IN UNDERPANTS!)']
-            : ['3-PLAYER SQUAD!!', 'LET US CHOMP!!']);
+            : ['CO-OP SQUAD!!', 'LET US CHOMP!!']);
         cameo += `
           <g>
             ${wrongGuySvg({ x: 486, y: 332, scale: 0.62, rot: -4, mouth: 'chomp', arms: 'up', waterAura: idx > 0 })}
             ${speechBubble({
               cx: 416, cy: 198, rx: 122, ry: 33, tailX: 472, tailY: 268,
               spiky: false, fill: '#DCFCE7', fontSize: 13, lines: lines3
+            })}
+          </g>
+        `;
+      }
+      if (count >= 4) {
+        const lines4 = (custom4 && custom4[idx])
+          ? custom4[idx]
+          : (idx === 0
+            ? ['CABILO IS HERE!!', 'SUSPENDER POWER!!']
+            : ['4-PLAYER SQUAD!!', 'LET\'S GO!!']);
+        cameo += `
+          <g>
+            ${cabiloSvg({ x: 280, y: 368, scale: 0.56, rot: 2, mouth: 'chomp', arms: 'up', waterAura: idx > 0 })}
+            ${speechBubble({
+              cx: 280, cy: 432, rx: 118, ry: 28, tailX: 280, tailY: 392,
+              spiky: false, fill: '#FFEDD5', fontSize: 12.5, lines: lines4
             })}
           </g>
         `;
@@ -851,7 +918,17 @@
 
   function renderTitleHeroSvg(players = 1) {
     const count = typeof players === 'boolean' ? (players ? 2 : 1) : (players || 1);
-    if (count >= 3) {
+    if (count >= 4) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 165" width="100%" height="100%">
+        ${lavaBucketSvg({ x: 38, y: 105, scale: 0.50, rot: 8, color: '#EF4444' })}
+        ${weirdGuySvg({ x: 108, y: 108, scale: 0.52, mouth: 'chomp', arms: 'water', waterAura: true })}
+        ${interruptingGuySvg({ x: 172, y: 108, scale: 0.52, mouth: 'yell', arms: 'up', waterAura: true })}
+        ${wrongGuySvg({ x: 236, y: 108, scale: 0.52, mouth: 'chomp', arms: 'up', waterAura: true })}
+        ${cabiloSvg({ x: 300, y: 108, scale: 0.52, mouth: 'chomp', arms: 'up', waterAura: true })}
+        ${chocolateBarSvg(384, 102, 0.68, -10, true)}
+      </svg>`;
+    }
+    if (count === 3) {
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 165" width="100%" height="100%">
         ${lavaBucketSvg({ x: 42, y: 104, scale: 0.54, rot: 8, color: '#EF4444' })}
         ${weirdGuySvg({ x: 122, y: 106, scale: 0.56, mouth: 'chomp', arms: 'water', waterAura: true })}

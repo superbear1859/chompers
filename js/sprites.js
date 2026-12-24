@@ -36,6 +36,7 @@
       toasty = false,
       isInterruptingGuy = false,
       isWrongGuy = false,
+      isCabilo = false,
       scale = 1,
       time = 0
     } = opts;
@@ -172,6 +173,55 @@
       ctx.restore();
     }
 
+    // Player 4 (Cabilo): elastic underwear bands worn as suspenders (modular for future style tweaks)
+    if (isCabilo) {
+      ctx.save();
+      ctx.shadowColor = '#fb923c';
+      ctx.shadowBlur = 6;
+      // Elastic underwear waistband around waist
+      ctx.fillStyle = '#fb923c';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(-5.6, 6.2, 11.2, 2.7);
+      ctx.strokeRect(-5.6, 6.2, 11.2, 2.7);
+
+      // Stretchy underwear-band suspender straps going up over shoulders
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3.2, 6.4); ctx.lineTo(-2.6, 0.2);
+      ctx.moveTo(3.2, 6.4); ctx.lineTo(2.6, 0.2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(-3.2, 6.4); ctx.lineTo(-2.6, 0.2);
+      ctx.moveTo(3.2, 6.4); ctx.lineTo(2.6, 0.2);
+      ctx.stroke();
+
+      // White elastic stripe dashes & yellow suspender clips
+      ctx.strokeStyle = '#fff7ed';
+      ctx.lineWidth = 0.8;
+      ctx.setLineDash([1.6, 1.4]);
+      ctx.beginPath();
+      ctx.moveTo(-3.2, 6.4); ctx.lineTo(-2.6, 0.2);
+      ctx.moveTo(3.2, 6.4); ctx.lineTo(2.6, 0.2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.9;
+      ctx.fillRect(-4.1, 5.2, 2.0, 2.0);
+      ctx.strokeRect(-4.1, 5.2, 2.0, 2.0);
+      ctx.fillRect(2.1, 5.2, 2.0, 2.0);
+      ctx.strokeRect(2.1, 5.2, 2.0, 2.0);
+      ctx.restore();
+    }
+
     // Stick arms
     ctx.strokeStyle = toasty ? '#78350f' : '#e2e8f0';
     ctx.lineWidth = 2.2;
@@ -216,9 +266,9 @@
     ctx.fill();
     ctx.stroke();
 
-    // Iconic floating V-shaped ANGRY EYEBROWS (yellow P1, pink P2 Interrupting Guy, green P3 Wrong Guy)
+    // Iconic floating V-shaped ANGRY EYEBROWS (yellow P1, pink P2, green P3, orange P4 Cabilo)
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = isWrongGuy ? '#4ade80' : (isInterruptingGuy ? '#f472b6' : '#fde047');
+    ctx.strokeStyle = isCabilo ? '#fb923c' : (isWrongGuy ? '#4ade80' : (isInterruptingGuy ? '#f472b6' : '#fde047'));
     ctx.lineWidth = 3.2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -721,6 +771,7 @@
       toasty: progress > 0.25,
       isInterruptingGuy: Boolean(ko.isPlayer2),
       isWrongGuy: Boolean(ko.isPlayer3),
+      isCabilo: Boolean(ko.isPlayer4),
       scale: 1,
       time
     });
