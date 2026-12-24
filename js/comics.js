@@ -796,26 +796,18 @@
     const armSvg = arms === 'up'
       ? `<path d="M -11 12 L -50 -20 M 11 12 L 50 -16" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`
       : `<path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    const miniUnderwear = `
+      <path d="M -15 -4 L 15 -4 L 12 14 L 4 7 L -4 7 L -12 14 Z" fill="#FFF7ED" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M -5 -2 Q -3 3 -4 7 M 5 -2 Q 3 3 4 7" fill="none" stroke="#EA580C" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="-16" y="-9" width="32" height="7" rx="2.5" fill="#FB923C" stroke="${INK}" stroke-width="2.4"/>`;
     const armbandsSvg = arms === 'up'
       ? `<g>
-          <g transform="translate(-31 -4) rotate(39)">
-            <rect x="-8" y="-11" width="16" height="22" rx="4" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
-            <line x1="0" y1="-8" x2="0" y2="8" stroke="#FFF7ED" stroke-width="2.4" stroke-dasharray="4 3"/>
-          </g>
-          <g transform="translate(31 -2) rotate(-36)">
-            <rect x="-8" y="-11" width="16" height="22" rx="4" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
-            <line x1="0" y1="-8" x2="0" y2="8" stroke="#FFF7ED" stroke-width="2.4" stroke-dasharray="4 3"/>
-          </g>
+          <g transform="translate(-31 -4) rotate(-35)">${miniUnderwear}</g>
+          <g transform="translate(31 -2) rotate(35)">${miniUnderwear}</g>
         </g>`
       : `<g>
-          <g transform="translate(-30 18) rotate(-12)">
-            <rect x="-8" y="-11" width="16" height="22" rx="4" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
-            <line x1="0" y1="-8" x2="0" y2="8" stroke="#FFF7ED" stroke-width="2.4" stroke-dasharray="4 3"/>
-          </g>
-          <g transform="translate(30 16) rotate(6)">
-            <rect x="-8" y="-11" width="16" height="22" rx="4" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
-            <line x1="0" y1="-8" x2="0" y2="8" stroke="#FFF7ED" stroke-width="2.4" stroke-dasharray="4 3"/>
-          </g>
+          <g transform="translate(-30 18) rotate(-15)">${miniUnderwear}</g>
+          <g transform="translate(30 16) rotate(15)">${miniUnderwear}</g>
         </g>`;
     const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
     // Happy arched eyebrows

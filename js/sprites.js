@@ -184,36 +184,49 @@
     ctx.lineTo(9.5, 5.5 - armSwing);
     ctx.stroke();
 
-    // Player 4 (Cabilo): elastic underwear armbands wrapped around both arms!
+    // Player 4 (Cabilo): actual mini cartoon underwear worn as armbands on both arms!
     if (isCabilo) {
-      const drawArmband = (ax, ay, angle) => {
+      const drawUnderwearArmband = (ax, ay, angle) => {
         ctx.save();
         ctx.translate(ax, ay);
         ctx.rotate(angle);
         ctx.shadowColor = '#fb923c';
-        ctx.shadowBlur = 6;
-        // Bright elastic underwear waistband cuff
-        ctx.fillStyle = '#fb923c';
+        ctx.shadowBlur = 5;
+        // White/cream cartoon brief shape with leg cutouts
+        ctx.fillStyle = '#fff7ed';
         ctx.strokeStyle = INK;
         ctx.lineWidth = 1.4;
-        ctx.fillRect(-2.4, -3.1, 4.8, 6.2);
-        ctx.strokeRect(-2.4, -3.1, 4.8, 6.2);
-        // Classic white elastic waistband stitch stripe
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = '#fff7ed';
-        ctx.lineWidth = 1.1;
-        ctx.setLineDash([1.6, 1.3]);
+        ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(0, -2.5);
-        ctx.lineTo(0, 2.5);
+        ctx.moveTo(-4.4, -2.6);
+        ctx.lineTo(4.4, -2.6);
+        ctx.lineTo(3.4, 3.6);
+        ctx.lineTo(1.0, 1.4);
+        ctx.lineTo(-1.0, 1.4);
+        ctx.lineTo(-3.4, 3.6);
+        ctx.closePath();
+        ctx.fill();
         ctx.stroke();
-        ctx.setLineDash([]);
+
+        // Classic brief fly/seam lines
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(-1.5, -1.6); ctx.lineTo(-0.9, 1.3);
+        ctx.moveTo(1.5, -1.6); ctx.lineTo(0.9, 1.3);
+        ctx.stroke();
+
+        // Bold orange elastic underwear waistband across the top
+        ctx.fillStyle = '#fb923c';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-4.6, -4.0, 9.2, 2.0);
+        ctx.strokeRect(-4.6, -4.0, 9.2, 2.0);
         ctx.restore();
       };
-      const leftAngle = Math.atan2(1.0 + armSwing, -6.0);
-      const rightAngle = Math.atan2(1.0 - armSwing, 6.0);
-      drawArmband(-6.8, 5.0 + armSwing * 0.55, leftAngle);
-      drawArmband(6.8, 5.0 - armSwing * 0.55, rightAngle);
+      drawUnderwearArmband(-6.8, 5.0 + armSwing * 0.55, -0.35);
+      drawUnderwearArmband(6.8, 5.0 - armSwing * 0.55, 0.35);
     }
 
     // Held Water Bucket when Water Power is active
