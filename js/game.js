@@ -357,25 +357,26 @@
     elHigh.textContent = highScore.toLocaleString();
     const perMax = maxLivesFor(levelCfg, playerCount);
     const inRun = mode !== 'title';
+    const fmtLives = (n) => (n <= 0 ? '💀' : (n <= 5 ? '😬'.repeat(n) : `😬×${n}`));
     if (playerCount > 1) {
       const p1L = (inRun && player) ? player.lives : perMax;
       const p2L = (inRun && player2) ? player2.lives : perMax;
       const parts = [
-        `P1:${p1L > 0 ? '😬'.repeat(p1L) : '💀'}`,
-        `P2:${p2L > 0 ? '😬'.repeat(p2L) : '💀'}`
+        `P1:${fmtLives(p1L)}`,
+        `P2:${fmtLives(p2L)}`
       ];
       if (playerCount >= 3) {
         const p3L = (inRun && player3) ? player3.lives : perMax;
-        parts.push(`P3:${p3L > 0 ? '😬'.repeat(p3L) : '💀'}`);
+        parts.push(`P3:${fmtLives(p3L)}`);
       }
       if (playerCount >= 4) {
         const p4L = (inRun && player4) ? player4.lives : perMax;
-        parts.push(`P4:${p4L > 0 ? '😬'.repeat(p4L) : '💀'}`);
+        parts.push(`P4:${fmtLives(p4L)}`);
       }
       elLives.textContent = parts.join(' ');
     } else {
       const p1L = (inRun && player) ? player.lives : perMax;
-      elLives.textContent = p1L > 0 ? '😬'.repeat(p1L) : '💀';
+      elLives.textContent = fmtLives(p1L);
     }
     const prefix = isPracticeMode ? '🎯 PRACTICE · ' : '';
     elStageLabel.textContent = `${prefix}STAGE ${levelCfg.id} · ${levelCfg.name.toUpperCase()}`;
