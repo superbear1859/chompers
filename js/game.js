@@ -1531,12 +1531,13 @@
       isPlayer3: hitP === player3,
       bucketType,
       isBoss,
+      isPractice: isPracticeMode,
       elapsed: 0,
       duration: 0.85
     };
     Chompers.Audio.sfx.lavaPour();
-    spawnParticles(hitP.x, hitP.y - 6, '#f97316', 14, 95);
-    spawnParticles(hitP.x, hitP.y - 6, '#fde047', 8, 70);
+    spawnParticles(hitP.x, hitP.y - 6, isPracticeMode ? '#0ea5e9' : '#f97316', 14, 95);
+    spawnParticles(hitP.x, hitP.y - 6, isPracticeMode ? '#bae6fd' : '#fde047', 8, 70);
   }
 
   function finishKnockout() {
@@ -1867,6 +1868,7 @@
         type: b.type,
         state: b.state === 'pen' || b.state === 'exiting' ? 'chase' : b.state,
         flashing: waterTimer > 0 && waterTimer < 2.2,
+        isPractice: isPracticeMode,
         time: elapsedTime
       });
     }
@@ -1900,6 +1902,7 @@
         isEmperor: Boolean(levelCfg.isEmperor),
         bossVariant: variant,
         bossHpRatio: boss.hp / boss.maxHp,
+        isPractice: isPracticeMode,
         time: elapsedTime
       });
     }

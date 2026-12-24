@@ -102,9 +102,9 @@
     </g>`;
   }
 
-  function lavaBucketSvg({ x = 380, y = 260, scale = 1, rot = 0, color = '#0EA5E9', crown = false, emperor = false, obsidian = false }) {
-    const bodyFill = obsidian ? '#5C3A21' : '#B45309';
-    const topFill = obsidian ? '#1E1B4B' : '#0EA5E9';
+  function lavaBucketSvg({ x = 380, y = 260, scale = 1, rot = 0, color = '#F97316', crown = false, emperor = false, obsidian = false }) {
+    const bodyFill = obsidian ? '#475569' : (emperor ? '#312E81' : '#94A3B8');
+    const topFill = obsidian ? '#1E1B4B' : color;
     const capeSvg = emperor
       ? `<path d="M -42 -24 L -70 58 Q 0 74 70 58 L 42 -24 Z" fill="#7E22CE" stroke="#FBBF24" stroke-width="4" stroke-linejoin="round"/>`
       : '';
@@ -121,26 +121,18 @@
          <circle cx="16" cy="4" r="9" fill="#FFF" stroke="${INK}" stroke-width="3"/><circle cx="15" cy="5" r="4" fill="${INK}"/>
          <path d="M -28 -10 L -6 -2 M 28 -10 L 6 -2" stroke="#FDE047" stroke-width="4.2" stroke-linecap="round"/>
          <path d="M -18 26 Q 0 14 18 26" fill="none" stroke="#FDE047" stroke-width="3.6" stroke-linecap="round"/>`;
-    const waterDrips = obsidian
+    const steam = obsidian
       ? `<path d="M -20 -66 Q -28 -86 -16 -104 M 18 -66 Q 26 -86 14 -104" fill="none" stroke="#94A3B8" stroke-width="3.2" stroke-linecap="round"/>`
-      : `<circle cx="-24" cy="-24" r="6.5" fill="#38BDF8" stroke="${INK}" stroke-width="2.2"/>
-         <circle cx="26" cy="-18" r="5.5" fill="#38BDF8" stroke="${INK}" stroke-width="2.2"/>`;
-    const woodPlanks = `
-      <line x1="-22" y1="-30" x2="-17" y2="47" stroke="#451A03" stroke-width="2.6"/>
-      <line x1="0" y1="-30" x2="0" y2="47" stroke="#451A03" stroke-width="2.6"/>
-      <line x1="22" y1="-30" x2="17" y2="47" stroke="#451A03" stroke-width="2.6"/>
-      <path d="M -43 -12 Q 0 -3 43 -12" fill="none" stroke="#334155" stroke-width="5.5"/>
-      <path d="M -38 28 Q 0 36 38 28" fill="none" stroke="#334155" stroke-width="5.5"/>`;
+      : `<circle cx="-24" cy="-24" r="7" fill="${color}" stroke="${INK}" stroke-width="2.4"/>
+         <circle cx="26" cy="-18" r="6" fill="${color}" stroke="${INK}" stroke-width="2.4"/>`;
 
     return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
       ${capeSvg}
-      <path d="M -44 -32 A 44 34 0 0 1 44 -32" fill="none" stroke="#D97706" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M -44 -32 A 44 34 0 0 1 44 -32" fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
       <path d="M -46 -32 L 46 -32 L 36 48 L -36 48 Z" fill="${bodyFill}" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
-      ${woodPlanks}
-      <ellipse cx="0" cy="-32" rx="46" ry="16" fill="#78350F" stroke="${INK}" stroke-width="3.6"/>
-      <ellipse cx="0" cy="-32" rx="39" ry="12" fill="${topFill}"/>
-      ${!obsidian ? `<ellipse cx="0" cy="-33" rx="24" ry="6" fill="#BAE6FD" opacity="0.85"/>` : ''}
-      ${waterDrips}${crownSvg}${faceSvg}
+      <ellipse cx="0" cy="-32" rx="46" ry="16" fill="${topFill}" stroke="${INK}" stroke-width="3.6"/>
+      ${!obsidian ? `<ellipse cx="0" cy="-33" rx="28" ry="8" fill="#FDE047" opacity="0.85"/>` : ''}
+      ${steam}${crownSvg}${faceSvg}
     </g>`;
   }
 

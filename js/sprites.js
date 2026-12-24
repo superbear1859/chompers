@@ -310,7 +310,8 @@
       isBoss = false,
       isEmperor = false,
       bossVariant = null,
-      bossHpRatio = 1
+      bossHpRatio = 1,
+      isPractice = false
     } = opts;
 
     const variant = bossVariant || (isEmperor ? 'emperor' : (isBoss ? 'king' : null));
@@ -384,34 +385,53 @@
     } else if (state === 'frightened') {
       ctx.shadowColor = isFlashWhite ? '#ffffff' : '#38bdf8';
       ctx.shadowBlur = 12;
-    } else {
+    } else if (isPractice) {
       ctx.shadowColor = isBoss ? '#38bdf8' : '#0ea5e9';
       ctx.shadowBlur = isBoss ? 16 : 9;
+    } else {
+      ctx.shadowColor = type.glowColor;
+      ctx.shadowBlur = isBoss ? 18 : 11;
     }
 
-    // Rope / wooden handle arching over top
-    ctx.strokeStyle = isCooled ? '#64748b' : '#d97706';
-    ctx.lineWidth = 2.2;
+    // Handle arching over top (wooden/rope in Practice, wire in Campaign)
+    ctx.strokeStyle = isCooled ? '#64748b' : (isPractice ? '#d97706' : '#cbd5e1');
+    ctx.lineWidth = isPractice ? 2.2 : 2.0;
     ctx.beginPath();
     ctx.arc(0, -5, 10.5, Math.PI * 1.08, Math.PI * -0.08, false);
     ctx.stroke();
 
-    // Wooden bucket body (trapezoid with warm oak wood gradient)
+    // Bucket body (wood in Practice Mode, metallic steel in Campaign Mode)
     const bodyGrad = ctx.createLinearGradient(-11, 0, 11, 0);
-    if (isCooled) {
-      bodyGrad.addColorStop(0, '#3b2416');
-      bodyGrad.addColorStop(0.5, '#5c3a21');
-      bodyGrad.addColorStop(1, '#29170d');
-    } else if (state === 'frightened') {
-      bodyGrad.addColorStop(0, isFlashWhite ? '#e2e8f0' : '#7c4a21');
-      bodyGrad.addColorStop(0.5, isFlashWhite ? '#ffffff' : '#c08457');
-      bodyGrad.addColorStop(1, isFlashWhite ? '#cbd5e1' : '#5c3415');
+    if (isPractice) {
+      if (isCooled) {
+        bodyGrad.addColorStop(0, '#3b2416');
+        bodyGrad.addColorStop(0.5, '#5c3a21');
+        bodyGrad.addColorStop(1, '#29170d');
+      } else if (state === 'frightened') {
+        bodyGrad.addColorStop(0, isFlashWhite ? '#e2e8f0' : '#7c4a21');
+        bodyGrad.addColorStop(0.5, isFlashWhite ? '#ffffff' : '#c08457');
+        bodyGrad.addColorStop(1, isFlashWhite ? '#cbd5e1' : '#5c3415');
+      } else {
+        bodyGrad.addColorStop(0, '#6b3410');
+        bodyGrad.addColorStop(0.32, '#b45309');
+        bodyGrad.addColorStop(0.55, '#d97706');
+        bodyGrad.addColorStop(0.82, '#92400e');
+        bodyGrad.addColorStop(1, '#5a2a0c');
+      }
     } else {
-      bodyGrad.addColorStop(0, '#6b3410');
-      bodyGrad.addColorStop(0.32, '#b45309');
-      bodyGrad.addColorStop(0.55, '#d97706');
-      bodyGrad.addColorStop(0.82, '#92400e');
-      bodyGrad.addColorStop(1, '#5a2a0c');
+      if (isCooled) {
+        bodyGrad.addColorStop(0, '#334155');
+        bodyGrad.addColorStop(0.5, '#64748b');
+        bodyGrad.addColorStop(1, '#1e293b');
+      } else if (state === 'frightened') {
+        bodyGrad.addColorStop(0, isFlashWhite ? '#e2e8f0' : '#1e3a8a');
+        bodyGrad.addColorStop(0.5, isFlashWhite ? '#ffffff' : '#3b82f6');
+        bodyGrad.addColorStop(1, isFlashWhite ? '#cbd5e1' : '#1d4ed8');
+      } else {
+        bodyGrad.addColorStop(0, '#334155');
+        bodyGrad.addColorStop(0.45, '#94a3b8');
+        bodyGrad.addColorStop(1, '#1e293b');
+      }
     }
 
     ctx.fillStyle = bodyGrad;
@@ -425,27 +445,28 @@
     ctx.closePath();
     ctx.fill();
 
-    // Vertical wooden plank stave lines
-    ctx.save();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = isFlashWhite ? '#94a3b8' : '#451a03';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(-6, -5.5); ctx.lineTo(-4.8, 11);
-    ctx.moveTo(0, -5.5); ctx.lineTo(0, 11);
-    ctx.moveTo(6, -5.5); ctx.lineTo(4.8, 11);
-    ctx.stroke();
+    if (isPractice) {
+      // Vertical wooden plank stave lines + two iron barrel hoops
+      ctx.save();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = isFlashWhite ? '#94a3b8' : '#451a03';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-6, -5.5); ctx.lineTo(-4.8, 11);
+      ctx.moveTo(0, -5.5); ctx.lineTo(0, 11);
+      ctx.moveTo(6, -5.5); ctx.lineTo(4.8, 11);
+      ctx.stroke();
 
-    // Two dark iron barrel hoops around the wooden bucket
-    ctx.strokeStyle = isCooled ? '#475569' : '#334155';
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.moveTo(-10.4, -1.2); ctx.quadraticCurveTo(0, 0.8, 10.4, -1.2);
-    ctx.moveTo(-9.1, 7.2); ctx.quadraticCurveTo(0, 9.0, 9.1, 7.2);
-    ctx.stroke();
-    ctx.restore();
+      ctx.strokeStyle = isCooled ? '#475569' : '#334155';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-10.4, -1.2); ctx.quadraticCurveTo(0, 0.8, 10.4, -1.2);
+      ctx.moveTo(-9.1, 7.2); ctx.quadraticCurveTo(0, 9.0, 9.1, 7.2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
-    // Re-stroke outer wood bucket outline crisply
+    // Crisp outer outline
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -456,9 +477,8 @@
     ctx.closePath();
     ctx.stroke();
 
-    // Water-filled top (or cooled obsidian/ice)
+    // Bucket top: cooled obsidian, Practice water-filled top, or Campaign molten lava top
     if (isCooled) {
-      // Cracked dark obsidian chunk
       ctx.fillStyle = '#1e1b4b';
       ctx.strokeStyle = '#6366f1';
       ctx.lineWidth = 1.4;
@@ -466,7 +486,6 @@
       ctx.ellipse(0, -6, 11, 4.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Rising steam puffs
       ctx.shadowBlur = 0;
       ctx.fillStyle = 'rgba(226, 232, 240, 0.7)';
       const sOff = (time * 18) % 10;
@@ -474,17 +493,14 @@
       ctx.arc(-4, -12 - sOff * 0.6, 2.3, 0, Math.PI * 2);
       ctx.arc(4, -10 - sOff * 0.8, 1.9, 0, Math.PI * 2);
       ctx.fill();
-    } else {
+    } else if (isPractice) {
       const waterFill = state === 'frightened'
         ? (isFlashWhite ? '#ffffff' : '#bae6fd')
         : '#0ea5e9';
-      const waterHighlight = state === 'frightened'
-        ? '#f0f9ff'
-        : '#7dd3fc';
-      const rimWood = '#78350f';
+      const waterHighlight = state === 'frightened' ? '#f0f9ff' : '#7dd3fc';
 
       // Wooden top rim outer lip
-      ctx.fillStyle = rimWood;
+      ctx.fillStyle = '#78350f';
       ctx.beginPath();
       ctx.ellipse(0, -6, 11.4, 4.6, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -519,6 +535,36 @@
       ctx.fillStyle = '#e0f2fe';
       ctx.beginPath();
       ctx.arc(Math.sin(time * 3) * 4, -7.2, bR, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const lavaFill = state === 'frightened'
+        ? (isFlashWhite ? '#ffffff' : '#7dd3fc')
+        : type.lavaColor;
+      const rimFill = state === 'frightened'
+        ? '#e0f2fe'
+        : type.rimColor;
+
+      ctx.fillStyle = lavaFill;
+      ctx.beginPath();
+      ctx.ellipse(0, -6, 11.2, 4.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = rimFill;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Animated lava drips over the rim
+      const drip = Math.sin(time * 9) * 1.4;
+      ctx.fillStyle = lavaFill;
+      ctx.beginPath();
+      ctx.arc(-6, -3.5 + drip * 0.4, 2.3, 0, Math.PI * 2);
+      ctx.arc(5.5, -2.8 - drip * 0.4, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bubbling lava pop
+      const bR = 1.5 + Math.abs(Math.sin(time * 7 + x)) * 1.8;
+      ctx.fillStyle = rimFill;
+      ctx.beginPath();
+      ctx.arc(Math.sin(time * 3) * 4, -7.5, bR, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -679,24 +725,26 @@
       time
     });
 
-    // 2. Lava pool spreading at his feet
+    const isPractice = Boolean(ko.isPractice);
+
+    // 2. Pool spreading at his feet (water in Practice Mode, lava in Campaign Mode)
     if (progress > 0.22) {
       const poolR = Math.min(1, (progress - 0.22) / 0.55) * 20;
       ctx.save();
-      ctx.shadowColor = '#f97316';
+      ctx.shadowColor = isPractice ? '#0ea5e9' : '#f97316';
       ctx.shadowBlur = 14;
-      ctx.fillStyle = '#f97316';
+      ctx.fillStyle = isPractice ? '#0ea5e9' : '#f97316';
       ctx.beginPath();
       ctx.ellipse(px, py + 11, poolR, poolR * 0.45, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = isPractice ? '#bae6fd' : '#fde047';
       ctx.beginPath();
       ctx.ellipse(px, py + 11, poolR * 0.62, poolR * 0.25, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    // 3. Lava stream pouring from tilted bucket onto Weird Guy's head!
+    // 3. Stream pouring from tilted bucket onto Weird Guy's head!
     const tilt = Math.min(1, progress / 0.35) * -1.35;
     const bx = px + 18;
     const by = py - 24;
@@ -704,9 +752,9 @@
     if (progress > 0.16) {
       const streamLen = Math.min(1, (progress - 0.16) / 0.25);
       ctx.save();
-      ctx.shadowColor = '#fb923c';
+      ctx.shadowColor = isPractice ? '#38bdf8' : '#fb923c';
       ctx.shadowBlur = 12;
-      ctx.strokeStyle = '#f97316';
+      ctx.strokeStyle = isPractice ? '#0ea5e9' : '#f97316';
       ctx.lineWidth = 8;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -714,7 +762,7 @@
       ctx.quadraticCurveTo(px + 2, py - 18, px, py - 12 + streamLen * 22);
       ctx.stroke();
 
-      ctx.strokeStyle = '#fef08a';
+      ctx.strokeStyle = isPractice ? '#e0f2fe' : '#fef08a';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(bx - 10, by + 2);
@@ -723,13 +771,14 @@
       ctx.restore();
     }
 
-    // 4. Tilting Lava Bucket hovering above-right
+    // 4. Tilting Bucket hovering above-right
     drawLavaBucket(ctx, bx, by, {
       type: ko.bucketType || Chompers.BUCKET_TYPES[0],
       state: 'chase',
       tilt,
       scale: ko.isBoss ? 1.45 : 1.05,
       isBoss: ko.isBoss,
+      isPractice,
       time
     });
 
