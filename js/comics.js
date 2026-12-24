@@ -789,40 +789,51 @@
     </g>`;
   }
 
-  // Player 4: Cabilo (wearing elastic underwear bands as suspenders! Modular for future style tweaks)
+  // Player 4: Cabilo (happy expression + elastic underwear armbands!)
   function cabiloSvg({ x = 280, y = 344, scale = 0.58, rot = 0, mouth = 'chomp', arms = 'up', waterAura = false }) {
-    const suspendersSvg = `<g>
-      <!-- Elastic underwear waistband -->
-      <rect x="-24" y="34" width="48" height="10" rx="3" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
-      <line x1="-22" y1="39" x2="22" y2="39" stroke="#FFF7ED" stroke-width="2" stroke-dasharray="6 4"/>
-      <!-- Underwear-band suspender straps over shoulders -->
-      <path d="M -14 35 L -10 -4 Q -4 -10 2 -4" fill="none" stroke="${INK}" stroke-width="9.5" stroke-linecap="round"/>
-      <path d="M -14 35 L -10 -4" fill="none" stroke="#FB923C" stroke-width="5.5" stroke-linecap="round"/>
-      <path d="M -14 35 L -10 -4" fill="none" stroke="#FFF7ED" stroke-width="1.8" stroke-dasharray="4 4"/>
-      <path d="M 14 35 L 10 -4" fill="none" stroke="${INK}" stroke-width="9.5" stroke-linecap="round"/>
-      <path d="M 14 35 L 10 -4" fill="none" stroke="#FB923C" stroke-width="5.5" stroke-linecap="round"/>
-      <path d="M 14 35 L 10 -4" fill="none" stroke="#FFF7ED" stroke-width="1.8" stroke-dasharray="4 4"/>
-      <!-- Suspender clips -->
-      <rect x="-17" y="30" width="6" height="6" rx="1.5" fill="#FDE047" stroke="${INK}" stroke-width="2"/>
-      <rect x="11" y="30" width="6" height="6" rx="1.5" fill="#FDE047" stroke="${INK}" stroke-width="2"/>
-    </g>`;
     const torso = `<path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`;
     const legs = `<path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
     const armSvg = arms === 'up'
       ? `<path d="M -11 12 L -50 -20 M 11 12 L 50 -16" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`
       : `<path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    const armbandsSvg = arms === 'up'
+      ? `<g>
+          <g transform="translate(-31 -4) rotate(39)">
+            <rect x="-8" y="-11" width="16" height="22" rx="4" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
+            <line x1="0" y1="-8" x2="0" y2="8" stroke="#FFF7ED" stroke-width="2.4" stroke-dasharray="4 3"/>
+          </g>
+          <g transform="translate(31 -2) rotate(-36)">
+            <rect x="-8" y="-11" width="16" height="22" rx="4" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
+            <line x1="0" y1="-8" x2="0" y2="8" stroke="#FFF7ED" stroke-width="2.4" stroke-dasharray="4 3"/>
+          </g>
+        </g>`
+      : `<g>
+          <g transform="translate(-30 18) rotate(-12)">
+            <rect x="-8" y="-11" width="16" height="22" rx="4" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
+            <line x1="0" y1="-8" x2="0" y2="8" stroke="#FFF7ED" stroke-width="2.4" stroke-dasharray="4 3"/>
+          </g>
+          <g transform="translate(30 16) rotate(6)">
+            <rect x="-8" y="-11" width="16" height="22" rx="4" fill="#FB923C" stroke="${INK}" stroke-width="3"/>
+            <line x1="0" y1="-8" x2="0" y2="8" stroke="#FFF7ED" stroke-width="2.4" stroke-dasharray="4 3"/>
+          </g>
+        </g>`;
     const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
-    const eyebrows = `<path d="M -25 -108 L 0 -70 L 25 -108" fill="none" stroke="#FB923C" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M -25 -108 L 0 -70 L 25 -108" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const eyeSvg = `<path d="M -12 -75 L -11 -56 M 12 -75 L 13 -56" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
-    const mouthSvg = mouth === 'chomp'
-      ? `<ellipse cx="0" cy="-34" rx="22" ry="24" fill="${INK}"/><path d="M -16 -46 L -8 -36 L 0 -46 L 8 -36 L 16 -46" fill="#FFF"/>`
-      : `<ellipse cx="0" cy="-36" rx="12" ry="17" fill="${INK}"/>`;
+    // Happy arched eyebrows
+    const eyebrows = `<path d="M -27 -84 Q -14 -99 -3 -86 M 3 -86 Q 14 -99 27 -84" fill="none" stroke="#FB923C" stroke-width="6" stroke-linecap="round"/>
+      <path d="M -27 -84 Q -14 -99 -3 -86 M 3 -86 Q 14 -99 27 -84" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`;
+    // Happy smiling eyes + rosy cheeks
+    const eyeSvg = `<ellipse cx="-24" cy="-50" rx="8" ry="5" fill="#FDBA74" opacity="0.65"/>
+      <ellipse cx="24" cy="-50" rx="8" ry="5" fill="#FDBA74" opacity="0.65"/>
+      <path d="M -22 -61 Q -13 -75 -4 -61 M 4 -61 Q 13 -75 22 -61" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+    // Big joyful open smile
+    const mouthSvg = `<path d="M -22 -42 Q 0 -36 22 -42 Q 16 -14 0 -14 Q -16 -14 -22 -42 Z" fill="${INK}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M -17 -40 Q 0 -35 17 -40 L 14 -31 Q 0 -28 -14 -31 Z" fill="#FFF"/>
+      <ellipse cx="0" cy="-21" rx="8" ry="4.5" fill="#FB7185"/>`;
     const aura = waterAura
       ? `<circle cx="0" cy="-10" r="90" fill="#FFEDD5" opacity="0.45" stroke="#FB923C" stroke-width="3" stroke-dasharray="10 6"/>`
       : '';
     return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})">
-      ${aura}${legs}${torso}${suspendersSvg}${armSvg}${head}${eyebrows}${eyeSvg}${mouthSvg}
+      ${aura}${legs}${torso}${armSvg}${armbandsSvg}${head}${eyebrows}${eyeSvg}${mouthSvg}
     </g>`;
   }
 
@@ -841,14 +852,14 @@
 
   const FOUR_P_LINES = {
     intro: [
-      ['CABILO REPORTING IN!!', 'SUSPENDER BANDS READY!!'],
-      ['4-PLAYER CO-OP!!', 'NO BUCKET CAN STOP US!!'],
+      ['HI FRIENDS!! CABILO HERE!!', 'ARMBANDS READY!!'],
+      ['4-PLAYER CO-OP!!', 'THIS IS GOING TO BE SO FUN!!'],
       ['LET\'S CHOMP EVERY', 'CHOCOLATE TOGETHER!!']
     ],
     victory: [
-      ['CABILO + THE SQUAD', 'DID IT!!'],
-      ['UNDERWEAR SUSPENDERS', 'FOR THE WIN!!'],
-      ['BEST 4-PLAYER TEAM', 'IN HISTORY!!']
+      ['YAY!! CABILO + THE SQUAD', 'DID IT!!'],
+      ['UNDERWEAR ARMBANDS', 'FOR THE WIN!!'],
+      ['BEST 4-PLAYER TEAM', 'EVER!!']
     ]
   };
 
@@ -895,8 +906,8 @@
         const lines4 = (custom4 && custom4[idx])
           ? custom4[idx]
           : (idx === 0
-            ? ['CABILO IS HERE!!', 'SUSPENDER POWER!!']
-            : ['4-PLAYER SQUAD!!', 'LET\'S GO!!']);
+            ? ['YAY!! CABILO IS HERE!!', 'ARMBAND POWER!!']
+            : ['4-PLAYER SQUAD!!', 'SO HAPPY TO HELP!!']);
         cameo += `
           <g>
             ${cabiloSvg({ x: 280, y: 368, scale: 0.56, rot: 2, mouth: 'chomp', arms: 'up', waterAura: idx > 0 })}

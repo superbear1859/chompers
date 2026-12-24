@@ -173,64 +173,48 @@
       ctx.restore();
     }
 
-    // Player 4 (Cabilo): elastic underwear bands worn as suspenders (modular for future style tweaks)
-    if (isCabilo) {
-      ctx.save();
-      ctx.shadowColor = '#fb923c';
-      ctx.shadowBlur = 6;
-      // Elastic underwear waistband around waist
-      ctx.fillStyle = '#fb923c';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.4;
-      ctx.fillRect(-5.6, 6.2, 11.2, 2.7);
-      ctx.strokeRect(-5.6, 6.2, 11.2, 2.7);
-
-      // Stretchy underwear-band suspender straps going up over shoulders
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-3.2, 6.4); ctx.lineTo(-2.6, 0.2);
-      ctx.moveTo(3.2, 6.4); ctx.lineTo(2.6, 0.2);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#fb923c';
-      ctx.lineWidth = 1.9;
-      ctx.beginPath();
-      ctx.moveTo(-3.2, 6.4); ctx.lineTo(-2.6, 0.2);
-      ctx.moveTo(3.2, 6.4); ctx.lineTo(2.6, 0.2);
-      ctx.stroke();
-
-      // White elastic stripe dashes & yellow suspender clips
-      ctx.strokeStyle = '#fff7ed';
-      ctx.lineWidth = 0.8;
-      ctx.setLineDash([1.6, 1.4]);
-      ctx.beginPath();
-      ctx.moveTo(-3.2, 6.4); ctx.lineTo(-2.6, 0.2);
-      ctx.moveTo(3.2, 6.4); ctx.lineTo(2.6, 0.2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = '#fde047';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 0.9;
-      ctx.fillRect(-4.1, 5.2, 2.0, 2.0);
-      ctx.strokeRect(-4.1, 5.2, 2.0, 2.0);
-      ctx.fillRect(2.1, 5.2, 2.0, 2.0);
-      ctx.strokeRect(2.1, 5.2, 2.0, 2.0);
-      ctx.restore();
-    }
-
     // Stick arms
+    const armSwing = Math.sin(time * 16) * 1.5;
     ctx.strokeStyle = toasty ? '#78350f' : '#e2e8f0';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(-3.5, 4.5);
-    ctx.lineTo(-9.5, 5.5 + Math.sin(time * 16) * 1.5);
+    ctx.lineTo(-9.5, 5.5 + armSwing);
     ctx.moveTo(3.5, 4.5);
-    ctx.lineTo(9.5, 5.5 - Math.sin(time * 16) * 1.5);
+    ctx.lineTo(9.5, 5.5 - armSwing);
     ctx.stroke();
+
+    // Player 4 (Cabilo): elastic underwear armbands wrapped around both arms!
+    if (isCabilo) {
+      const drawArmband = (ax, ay, angle) => {
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(angle);
+        ctx.shadowColor = '#fb923c';
+        ctx.shadowBlur = 6;
+        // Bright elastic underwear waistband cuff
+        ctx.fillStyle = '#fb923c';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(-2.4, -3.1, 4.8, 6.2);
+        ctx.strokeRect(-2.4, -3.1, 4.8, 6.2);
+        // Classic white elastic waistband stitch stripe
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#fff7ed';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([1.6, 1.3]);
+        ctx.beginPath();
+        ctx.moveTo(0, -2.5);
+        ctx.lineTo(0, 2.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      };
+      const leftAngle = Math.atan2(1.0 + armSwing, -6.0);
+      const rightAngle = Math.atan2(1.0 - armSwing, 6.0);
+      drawArmband(-6.8, 5.0 + armSwing * 0.55, leftAngle);
+      drawArmband(6.8, 5.0 - armSwing * 0.55, rightAngle);
+    }
 
     // Held Water Bucket when Water Power is active
     if (waterActive) {
@@ -266,24 +250,40 @@
     ctx.fill();
     ctx.stroke();
 
-    // Iconic floating V-shaped ANGRY EYEBROWS (yellow P1, pink P2, green P3, orange P4 Cabilo)
+    // Eyebrows: happy arched brows for Cabilo, iconic floating V-brows for P1/P2/P3
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = isCabilo ? '#fb923c' : (isWrongGuy ? '#4ade80' : (isInterruptingGuy ? '#f472b6' : '#fde047'));
-    ctx.lineWidth = 3.2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-6.5, -16.5);
-    ctx.lineTo(0, -10.8);
-    ctx.lineTo(6.5, -16.5);
-    ctx.stroke();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.moveTo(-6.5, -16.5);
-    ctx.lineTo(0, -10.8);
-    ctx.lineTo(6.5, -16.5);
-    ctx.stroke();
+    if (isCabilo) {
+      // Friendly happy raised eyebrows
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(-6.2, -13.2); ctx.quadraticCurveTo(-3.4, -16.2, -0.8, -13.6);
+      ctx.moveTo(0.8, -13.6); ctx.quadraticCurveTo(3.4, -16.2, 6.2, -13.2);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(-6.2, -13.2); ctx.quadraticCurveTo(-3.4, -16.2, -0.8, -13.6);
+      ctx.moveTo(0.8, -13.6); ctx.quadraticCurveTo(3.4, -16.2, 6.2, -13.2);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = isWrongGuy ? '#4ade80' : (isInterruptingGuy ? '#f472b6' : '#fde047');
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-6.5, -16.5);
+      ctx.lineTo(0, -10.8);
+      ctx.lineTo(6.5, -16.5);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(-6.5, -16.5);
+      ctx.lineTo(0, -10.8);
+      ctx.lineTo(6.5, -16.5);
+      ctx.stroke();
+    }
 
     // Eyes (shift slightly in movement direction)
     const lookX = dir.x * 1.4;
@@ -303,6 +303,22 @@
       ctx.arc(-3.2, -7.2, 1.0, 0, Math.PI * 2);
       ctx.arc(3.2, -7.2, 1.0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (isCabilo) {
+      // Cheerful happy smiling eyes (^ ^) + rosy cheeks!
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(-5.4 + lookX * 0.5, -4.0 + lookY * 0.4, 2.0, 1.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(5.4 + lookX * 0.5, -4.0 + lookY * 0.4, 2.0, 1.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.arc(-3.1 + lookX, -6.5 + lookY, 2.2, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(3.1 + lookX, -6.5 + lookY, 2.2, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
     } else if (isInterruptingGuy) {
       // Canonical Interrupting Guy filled dark oval dot eyes (from Volume #14!)
       ctx.fillStyle = INK;
@@ -320,29 +336,50 @@
       ctx.stroke();
     }
 
-    // Animated CHOMPERS mouth! (jagged white teeth like canonical mouth === 'chomp')
+    // Animated CHOMPERS mouth! (happy open smile for Cabilo, jagged chompers for P1/P2/P3)
     const openAmt = 0.45 + 0.55 * Math.abs(Math.sin(chompPhase));
     const mouthRx = 4.6;
     const mouthRy = 2.0 + openAmt * 3.4;
     const mx = lookX * 0.6;
     const my = -0.8 + lookY * 0.4;
 
-    ctx.fillStyle = INK;
-    ctx.beginPath();
-    ctx.ellipse(mx, my, mouthRx, mouthRy, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Jagged white chomper teeth along upper lip
-    if (openAmt > 0.25) {
-      ctx.fillStyle = '#ffffff';
+    if (isCabilo && !toasty) {
+      // Big joyful happy grin!
+      const smileH = 2.6 + openAmt * 2.6;
+      ctx.fillStyle = INK;
       ctx.beginPath();
-      ctx.moveTo(mx - 3.6, my - mouthRy * 0.65);
-      ctx.lineTo(mx - 1.8, my - mouthRy * 0.05);
-      ctx.lineTo(mx, my - mouthRy * 0.65);
-      ctx.lineTo(mx + 1.8, my - mouthRy * 0.05);
-      ctx.lineTo(mx + 3.6, my - mouthRy * 0.65);
+      ctx.moveTo(mx - 5.2, my - 1.2);
+      ctx.quadraticCurveTo(mx, my - 0.3, mx + 5.2, my - 1.2);
+      ctx.quadraticCurveTo(mx, my + smileH, mx - 5.2, my - 1.2);
       ctx.closePath();
       ctx.fill();
+      // Bright happy smile teeth bar
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(mx - 4.0, my - 0.9);
+      ctx.quadraticCurveTo(mx, my - 0.2, mx + 4.0, my - 0.9);
+      ctx.lineTo(mx + 3.4, my + 0.7);
+      ctx.quadraticCurveTo(mx, my + 1.2, mx - 3.4, my + 0.7);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.ellipse(mx, my, mouthRx, mouthRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Jagged white chomper teeth along upper lip
+      if (openAmt > 0.25) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(mx - 3.6, my - mouthRy * 0.65);
+        ctx.lineTo(mx - 1.8, my - mouthRy * 0.05);
+        ctx.lineTo(mx, my - mouthRy * 0.65);
+        ctx.lineTo(mx + 1.8, my - mouthRy * 0.05);
+        ctx.lineTo(mx + 3.6, my - mouthRy * 0.65);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     ctx.restore();
