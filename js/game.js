@@ -205,9 +205,9 @@
   const STARTING_LIVES = 4;
   const BOSS_LIVES = 3;
   const maxLivesFor = (cfg, count = playerCount, practice = isPracticeMode) => {
-    const base = (cfg && cfg.isBoss ? BOSS_LIVES : STARTING_LIVES) + (cfg && cfg.id >= 31 ? 1 : 0);
-    const penalty = count >= 4 ? 3 : (count === 3 ? 2 : (count === 2 ? 1 : 0));
-    const perPlayer = Math.max(1, base - penalty);
+    const bonus20 = (cfg && cfg.id >= 20) ? 1 : 0;
+    const bonus31 = (cfg && cfg.id >= 31) ? 1 : 0;
+    const perPlayer = (cfg && cfg.isBoss ? BOSS_LIVES : STARTING_LIVES) + bonus20 + bonus31;
     return practice ? perPlayer * 2 : perPlayer;
   };
   let lives = STARTING_LIVES;
