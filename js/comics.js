@@ -919,45 +919,71 @@
     };
   }
 
-  function renderTitleHeroSvg(players = 1) {
+  const CHARACTERS = [
+    { id: 'weird', name: 'Weird Guy' },
+    { id: 'interrupting', name: 'Interrupting Guy' },
+    { id: 'wrong', name: 'Wrong Guy' },
+    { id: 'cabilo', name: 'Cabilo' }
+  ];
+
+  function renderCharSvgById(charId, opts = {}) {
+    if (charId === 'interrupting') return interruptingGuySvg({ mouth: 'yell', ...opts });
+    if (charId === 'wrong') return wrongGuySvg({ mouth: 'chomp', ...opts });
+    if (charId === 'cabilo') return cabiloSvg({ mouth: 'chomp', ...opts });
+    return weirdGuySvg({ mouth: 'chomp', ...opts });
+  }
+
+  function renderCharPortraitSvg(charId) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">
+      ${renderCharSvgById(charId, { x: 60, y: 78, scale: 0.48, arms: 'up', waterAura: false })}
+    </svg>`;
+  }
+
+  function renderTitleHeroSvg(players = 1, playerChars = ['weird', 'interrupting', 'wrong', 'cabilo']) {
     const count = typeof players === 'boolean' ? (players ? 2 : 1) : (players || 1);
+    const chars = Array.isArray(playerChars) && playerChars.length >= 4
+      ? playerChars
+      : ['weird', 'interrupting', 'wrong', 'cabilo'];
+
     if (count >= 4) {
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 165" width="100%" height="100%">
         ${lavaBucketSvg({ x: 38, y: 105, scale: 0.50, rot: 8, color: '#EF4444' })}
-        ${weirdGuySvg({ x: 108, y: 108, scale: 0.52, mouth: 'chomp', arms: 'water', waterAura: true })}
-        ${interruptingGuySvg({ x: 172, y: 108, scale: 0.52, mouth: 'yell', arms: 'up', waterAura: true })}
-        ${wrongGuySvg({ x: 236, y: 108, scale: 0.52, mouth: 'chomp', arms: 'up', waterAura: true })}
-        ${cabiloSvg({ x: 300, y: 108, scale: 0.52, mouth: 'chomp', arms: 'up', waterAura: true })}
+        ${renderCharSvgById(chars[0], { x: 108, y: 108, scale: 0.52, arms: 'water', waterAura: true })}
+        ${renderCharSvgById(chars[1], { x: 172, y: 108, scale: 0.52, arms: 'up', waterAura: true })}
+        ${renderCharSvgById(chars[2], { x: 236, y: 108, scale: 0.52, arms: 'up', waterAura: true })}
+        ${renderCharSvgById(chars[3], { x: 300, y: 108, scale: 0.52, arms: 'up', waterAura: true })}
         ${chocolateBarSvg(384, 102, 0.68, -10, true)}
       </svg>`;
     }
     if (count === 3) {
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 165" width="100%" height="100%">
         ${lavaBucketSvg({ x: 42, y: 104, scale: 0.54, rot: 8, color: '#EF4444' })}
-        ${weirdGuySvg({ x: 122, y: 106, scale: 0.56, mouth: 'chomp', arms: 'water', waterAura: true })}
-        ${interruptingGuySvg({ x: 194, y: 106, scale: 0.56, mouth: 'yell', arms: 'up', waterAura: true })}
-        ${wrongGuySvg({ x: 266, y: 106, scale: 0.56, mouth: 'chomp', arms: 'up', waterAura: true })}
+        ${renderCharSvgById(chars[0], { x: 122, y: 106, scale: 0.56, arms: 'water', waterAura: true })}
+        ${renderCharSvgById(chars[1], { x: 194, y: 106, scale: 0.56, arms: 'up', waterAura: true })}
+        ${renderCharSvgById(chars[2], { x: 266, y: 106, scale: 0.56, arms: 'up', waterAura: true })}
         ${chocolateBarSvg(338, 100, 0.72, -10, true)}
       </svg>`;
     }
     if (count === 2) {
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 165" width="100%" height="100%">
         ${lavaBucketSvg({ x: 52, y: 102, scale: 0.62, rot: 8, color: '#EF4444' })}
-        ${weirdGuySvg({ x: 146, y: 104, scale: 0.62, mouth: 'chomp', arms: 'water', waterAura: true })}
-        ${interruptingGuySvg({ x: 224, y: 104, scale: 0.62, mouth: 'yell', arms: 'up', waterAura: true })}
+        ${renderCharSvgById(chars[0], { x: 146, y: 104, scale: 0.62, arms: 'water', waterAura: true })}
+        ${renderCharSvgById(chars[1], { x: 224, y: 104, scale: 0.62, arms: 'up', waterAura: true })}
         ${chocolateBarSvg(308, 98, 0.8, -10, true)}
       </svg>`;
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 165" width="100%" height="100%">
       ${lavaBucketSvg({ x: 64, y: 98, scale: 0.68, rot: 8, color: '#EF4444' })}
-      ${weirdGuySvg({ x: 174, y: 102, scale: 0.66, mouth: 'chomp', arms: 'water', waterAura: true })}
+      ${renderCharSvgById(chars[0], { x: 174, y: 102, scale: 0.66, arms: 'water', waterAura: true })}
       ${chocolateBarSvg(284, 96, 0.85, -10, true)}
     </svg>`;
   }
 
   Chompers.Comics = {
+    CHARACTERS,
     CUTSCENES,
     getCutscene,
+    renderCharPortraitSvg,
     renderTitleHeroSvg
   };
 })(window);

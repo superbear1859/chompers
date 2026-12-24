@@ -34,12 +34,19 @@
       magnetActive = false,
       invuln = false,
       toasty = false,
+      charId = null,
       isInterruptingGuy = false,
       isWrongGuy = false,
       isCabilo = false,
       scale = 1,
       time = 0
     } = opts;
+
+    if (charId) {
+      isInterruptingGuy = charId === 'interrupting';
+      isWrongGuy = charId === 'wrong';
+      isCabilo = charId === 'cabilo';
+    }
 
     if (invuln && Math.floor(time * 16) % 2 === 0) {
       return;
@@ -819,6 +826,7 @@
       dir: { x: 0, y: 1 },
       chompPhase: progress * 12,
       toasty: progress > 0.25,
+      charId: ko.charId || null,
       isInterruptingGuy: Boolean(ko.isPlayer2),
       isWrongGuy: Boolean(ko.isPlayer3),
       isCabilo: Boolean(ko.isPlayer4),

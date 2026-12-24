@@ -44,12 +44,16 @@
   const elBannerSub = document.getElementById('stage-banner-sub');
 
   const overlayTitle = document.getElementById('overlay-title');
+  const overlayCharSelect = document.getElementById('overlay-charselect');
   const overlayStages = document.getElementById('overlay-stages');
   const overlayPractice = document.getElementById('overlay-practice');
   const overlayPause = document.getElementById('overlay-pause');
   const overlayGameOver = document.getElementById('overlay-gameover');
   const overlayCutscene = document.getElementById('overlay-cutscene');
 
+  const elCharSelectRows = document.getElementById('charselect-rows');
+  const elCharSelectSub = document.getElementById('charselect-sub');
+  const btnCharSelectDone = document.getElementById('btn-charselect-done');
   const elStageGrid = document.getElementById('stage-grid');
   const elPracticeGrid = document.getElementById('practice-grid');
   const elPracticeSub = document.getElementById('practice-sub');
@@ -81,9 +85,11 @@
 
   // --- PERSISTENCE ---
   const SAVE_KEY = 'chompers_run_v1';
+  const VALID_CHARS = ['weird', 'interrupting', 'wrong', 'cabilo'];
   let highScore = 0;
   let unlockedStage = 1;
   let playerCount = 1;
+  let playerChars = ['weird', 'interrupting', 'wrong', 'cabilo'];
   let isPracticeMode = false;
   let practiceTab = 'levels'; // 'levels' | 'bosses'
   let autoSaveTimer = 0;
@@ -93,6 +99,13 @@
     const savedPc = parseInt(localStorage.getItem('chompers_player_count') || '0', 10);
     if (savedPc >= 1 && savedPc <= 4) playerCount = savedPc;
     else if (localStorage.getItem('chompers_two_player') === '1') playerCount = 2;
+    const savedCharsRaw = localStorage.getItem('chompers_player_chars');
+    if (savedCharsRaw) {
+      const parsed = JSON.parse(savedCharsRaw);
+      if (Array.isArray(parsed) && parsed.length === 4 && parsed.every((c) => VALID_CHARS.includes(c))) {
+        playerChars = parsed;
+      }
+    }
   } catch (_) {}
 
   function saveProgress() {
@@ -100,6 +113,7 @@
       localStorage.setItem('chompers_highscore', String(highScore));
       localStorage.setItem('chompers_unlocked', String(unlockedStage));
       localStorage.setItem('chompers_player_count', String(playerCount));
+      localStorage.setItem('chompers_player_chars', JSON.stringify(playerChars));
     } catch (_) {}
   }
 
@@ -112,6 +126,7 @@
       const payload = {
         levelIdx: currentLevelIdx,
         playerCount,
+        playerChars: [...playerChars],
         score,
         lives: totalLives,
         totalChocos,
@@ -345,6 +360,7 @@
 
   function hideAllOverlays() {
     overlayTitle.classList.add('hidden');
+    overlayCharSelect.classList.add('hidden');
     overlayStages.classList.add('hidden');
     overlayPractice.classList.add('hidden');
     overlayPause.classList.add('hidden');
@@ -551,6 +567,7 @@
       chompPhase: 0,
       invulnTimer: 0,
       lives: perPlayerLives,
+      charId: playerChars[0],
       isPlayer2: false,
       isPlayer3: false,
       isPlayer4: false
@@ -578,6 +595,7 @@
         chompPhase: 0,
         invulnTimer: 0,
         lives: perPlayerLives,
+        charId: playerChars[1],
         isPlayer2: true,
         isPlayer3: false,
         isPlayer4: false
@@ -599,6 +617,7 @@
         chompPhase: 0,
         invulnTimer: 0,
         lives: perPlayerLives,
+        charId: playerChars[2],
         isPlayer2: false,
         isPlayer3: true,
         isPlayer4: false
@@ -620,6 +639,7 @@
         chompPhase: 0,
         invulnTimer: 0,
         lives: perPlayerLives,
+        charId: playerChars[3],
         isPlayer2: false,
         isPlayer3: false,
         isPlayer4: true
@@ -712,6 +732,9 @@
       return;
     }
     const savedPc = saved.playerCount || (saved.twoPlayer ? 2 : 1);
+    if (Array.isArray(saved.playerChars) && saved.playerChars.length === 4 && saved.playerChars.every((c) => VALID_CHARS.includes(c))) {
+      playerChars = [...saved.playerChars];
+    }
     if (savedPc >= 1 && savedPc <= 4) {
       playerCount = savedPc;
       syncModeUi();
@@ -1580,6 +1603,7 @@
       x: hitP.x,
       y: hitP.y,
       victim: hitP,
+      charId: hitP.charId,
       isPlayer2: hitP === player2,
       isPlayer3: hitP === player3,
       isPlayer4: hitP === player4,
@@ -1911,6 +1935,7 @@
         speedActive: speedTimer > 0,
         magnetActive: magnetTimer > 0,
         invuln: p.invulnTimer > 0,
+        charId: p.charId,
         isInterruptingGuy: Boolean(p.isPlayer2),
         isWrongGuy: Boolean(p.isPlayer3),
         isCabilo: Boolean(p.isPlayer4),
@@ -2161,32 +2186,41 @@
     target.nextDir = { ...d };
   }
 
+  function charDisplayName(charId) {
+    const found = (Chompers.Comics.CHARACTERS || []).find((c) => c.id === charId);
+    return found ? found.name : 'Weird Guy';
+  }
+
   function syncModeUi() {
     btnMode1p.classList.toggle('active', playerCount === 1);
     btnMode2p.classList.toggle('active', playerCount === 2);
     btnMode3p.classList.toggle('active', playerCount === 3);
     btnMode4p.classList.toggle('active', playerCount === 4);
-    document.getElementById('title-hero-art').innerHTML = Chompers.Comics.renderTitleHeroSvg(playerCount);
+    document.getElementById('title-hero-art').innerHTML = Chompers.Comics.renderTitleHeroSvg(playerCount, playerChars);
     if (elControlsLegend) {
+      const n1 = charDisplayName(playerChars[0]);
+      const n2 = charDisplayName(playerChars[1]);
+      const n3 = charDisplayName(playerChars[2]);
+      const n4 = charDisplayName(playerChars[3]);
       if (playerCount === 4) {
         elControlsLegend.innerHTML =
-          '<span><strong>P1 (Weird Guy):</strong> Arrows + Space</span>' +
-          '<span><strong>P2 (Interrupting Guy):</strong> WASD + E</span>' +
-          '<span><strong>P3 (Wrong Guy):</strong> IJKL + O/U</span>' +
-          '<span><strong>P4 (Cabilo):</strong> TFGH / Num8456 + R/Y</span>';
+          `<span><strong>P1 (${n1}):</strong> Arrows + Space</span>` +
+          `<span><strong>P2 (${n2}):</strong> WASD + E</span>` +
+          `<span><strong>P3 (${n3}):</strong> IJKL + O/U</span>` +
+          `<span><strong>P4 (${n4}):</strong> TFGH / Num8456 + R/Y</span>`;
       } else if (playerCount === 3) {
         elControlsLegend.innerHTML =
-          '<span><strong>P1 (Weird Guy):</strong> Arrows + Space</span>' +
-          '<span><strong>P2 (Interrupting Guy):</strong> WASD + E</span>' +
-          '<span><strong>P3 (Wrong Guy):</strong> IJKL + O / U</span>';
+          `<span><strong>P1 (${n1}):</strong> Arrows + Space</span>` +
+          `<span><strong>P2 (${n2}):</strong> WASD + E</span>` +
+          `<span><strong>P3 (${n3}):</strong> IJKL + O / U</span>`;
       } else if (playerCount === 2) {
         elControlsLegend.innerHTML =
-          '<span><strong>P1 (Weird Guy):</strong> Arrows + Space</span>' +
-          '<span><strong>P2 (Interrupting Guy):</strong> WASD + E / Shift</span>' +
+          `<span><strong>P1 (${n1}):</strong> Arrows + Space</span>` +
+          `<span><strong>P2 (${n2}):</strong> WASD + E / Shift</span>` +
           '<span><strong>Pause:</strong> P · <strong>Mute:</strong> M</span>';
       } else {
         elControlsLegend.innerHTML =
-          '<span><strong>Move:</strong> Arrows / WASD / Swipe</span>' +
+          `<span><strong>P1 (${n1}):</strong> Arrows / WASD / Swipe</span>` +
           '<span><strong>Water Splash:</strong> Space / Splash Button</span>' +
           '<span><strong>Pause:</strong> P · <strong>Mute:</strong> M</span>';
       }
@@ -2375,6 +2409,74 @@
     btnDpadToggle.classList.toggle('active', !elTouchControls.classList.contains('hidden'));
   });
 
+  // Character Select Screen (triggered after picking 1P / 2P / 3P / 4P)
+  function buildCharSelect() {
+    elCharSelectRows.innerHTML = '';
+    elCharSelectSub.textContent = playerCount === 1
+      ? 'Pick your character!'
+      : `Pick a character for each of the ${playerCount} players!`;
+    const keyHints = [
+      playerCount === 1 ? 'Arrows / WASD + Space' : 'Arrows + Space',
+      'WASD + E / Shift',
+      'IJKL + O / U',
+      'TFGH / Num8456 + R / Y'
+    ];
+    const chars = Chompers.Comics.CHARACTERS || [
+      { id: 'weird', name: 'Weird Guy' },
+      { id: 'interrupting', name: 'Interrupting Guy' },
+      { id: 'wrong', name: 'Wrong Guy' },
+      { id: 'cabilo', name: 'Cabilo' }
+    ];
+
+    for (let pIdx = 0; pIdx < playerCount; pIdx++) {
+      const row = document.createElement('div');
+      row.className = 'char-row';
+      const header = document.createElement('div');
+      header.className = 'char-row-header';
+      header.innerHTML = `<span>PLAYER ${pIdx + 1}</span><span class="char-row-keys">${keyHints[pIdx]}</span>`;
+      row.appendChild(header);
+
+      const opts = document.createElement('div');
+      opts.className = 'char-options';
+      chars.forEach((ch) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'char-card' + (playerChars[pIdx] === ch.id ? ' selected' : '');
+        card.innerHTML = `
+          <div class="char-portrait">${Chompers.Comics.renderCharPortraitSvg(ch.id)}</div>
+          <span class="char-card-name">${ch.name}</span>
+        `;
+        card.addEventListener('click', () => {
+          Chompers.Audio.sfx.unlock();
+          playerChars[pIdx] = ch.id;
+          saveProgress();
+          syncModeUi();
+          buildCharSelect();
+          Chompers.Audio.sfx.comicPop();
+        });
+        opts.appendChild(card);
+      });
+      row.appendChild(opts);
+      elCharSelectRows.appendChild(row);
+    }
+  }
+
+  function showCharSelectScreen() {
+    buildCharSelect();
+    overlayTitle.classList.add('hidden');
+    overlayCharSelect.classList.remove('hidden');
+  }
+
+  btnCharSelectDone.addEventListener('click', () => {
+    Chompers.Audio.sfx.unlock();
+    saveProgress();
+    syncModeUi();
+    syncHud();
+    overlayCharSelect.classList.add('hidden');
+    overlayTitle.classList.remove('hidden');
+    Chompers.Audio.sfx.comicPop();
+  });
+
   // 1P / 2P / 3P / 4P Mode Toggle Buttons
   function setPlayerMode(n) {
     Chompers.Audio.sfx.unlock();
@@ -2384,6 +2486,7 @@
     syncModeUi();
     syncHud();
     Chompers.Audio.sfx.comicPop();
+    showCharSelectScreen();
   }
   btnMode1p.addEventListener('click', () => setPlayerMode(1));
   btnMode2p.addEventListener('click', () => setPlayerMode(2));

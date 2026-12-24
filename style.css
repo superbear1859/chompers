@@ -624,6 +624,90 @@ html, body {
   flex-shrink: 0;
 }
 
+/* --- CHARACTER SELECT MODAL --- */
+.charselect-card {
+  width: min(100%, 520px);
+  padding: 16px 14px;
+}
+
+.char-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 4px;
+  text-align: left;
+}
+
+.char-row {
+  background: rgba(7, 8, 18, 0.72);
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  padding: 7px 9px;
+}
+
+.char-row-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: var(--neon-gold);
+  letter-spacing: 0.04em;
+}
+
+.char-row-keys {
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
+.char-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.char-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 4px 6px;
+  border-radius: 10px;
+  border: 2px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.char-card:hover {
+  border-color: var(--neon-cyan);
+  transform: translateY(-1px);
+}
+
+.char-card.selected {
+  border-color: var(--neon-gold);
+  background: rgba(30, 41, 59, 0.98);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+  color: #fff;
+}
+
+.char-portrait {
+  width: 48px;
+  height: 48px;
+}
+
+.char-card-name {
+  font-size: 0.64rem;
+  font-weight: 900;
+  text-align: center;
+  line-height: 1.1;
+}
+
 /* --- COMIC CUTSCENE MODAL (Authentic Weird Guy Comics Paper & Ink!) --- */
 .cutscene-screen {
   background: rgba(7, 8, 18, 0.92);
