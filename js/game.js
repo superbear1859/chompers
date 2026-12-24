@@ -196,10 +196,11 @@
   let score = 0;
   const STARTING_LIVES = 4;
   const BOSS_LIVES = 3;
-  const maxLivesFor = (cfg, count = playerCount) => {
+  const maxLivesFor = (cfg, count = playerCount, practice = isPracticeMode) => {
     const base = (cfg && cfg.isBoss ? BOSS_LIVES : STARTING_LIVES) + (cfg && cfg.id >= 31 ? 1 : 0);
     const penalty = count === 3 ? 2 : (count === 2 ? 1 : 0);
-    return Math.max(1, base - penalty);
+    const perPlayer = Math.max(1, base - penalty);
+    return practice ? perPlayer * 2 : perPlayer;
   };
   let lives = STARTING_LIVES;
   let totalChocos = 0;
