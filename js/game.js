@@ -349,13 +349,28 @@
     }
   }
 
-  function showBanner(title, sub) {
+  let bannerTimer = null;
+  function showBanner(title, sub, autoHideMs = 0) {
+    if (bannerTimer) {
+      clearTimeout(bannerTimer);
+      bannerTimer = null;
+    }
     elBannerTitle.textContent = title;
     elBannerSub.textContent = sub || '';
     elBanner.classList.remove('hidden');
+    if (autoHideMs > 0) {
+      bannerTimer = setTimeout(() => {
+        bannerTimer = null;
+        if (mode === 'playing') hideBanner();
+      }, autoHideMs);
+    }
   }
 
   function hideBanner() {
+    if (bannerTimer) {
+      clearTimeout(bannerTimer);
+      bannerTimer = null;
+    }
     elBanner.classList.add('hidden');
   }
 
@@ -1131,10 +1146,7 @@
           bossPhase = 2;
           waterTimer = 999;
           Chompers.Audio.sfx.phaseTwo();
-          showBanner('PHASE 2: WATER POWER MAX!!', 'DODGE LAVA DROPS & BLAST KING LAVA BUCKET!');
-          setTimeout(() => {
-            if (mode === 'playing') hideBanner();
-          }, 2100);
+          showBanner('PHASE 2: WATER POWER MAX!!', 'BLAST THE BOSS WITH WATER!', 1400);
           syncHud();
         }
       } else {
@@ -1531,10 +1543,7 @@
           spawnParticles(boss.x, boss.y, '#38bdf8', 32, 180);
           spawnBossGuards(levelCfg.guardCount || 2);
           Chompers.Audio.sfx.phaseTwo();
-          showBanner('BOSS COOLED!! BEAT THE GUARDS!', `SPLASH ALL ${buckets.length} ROYAL LAVA GUARDS!`);
-          setTimeout(() => {
-            if (mode === 'playing') hideBanner();
-          }, 2200);
+          showBanner('BOSS COOLED!! BEAT THE GUARDS!', `SPLASH ALL ${buckets.length} GUARDS!`, 1400);
           syncHud();
           saveRunState();
           return;

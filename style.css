@@ -292,10 +292,17 @@ html, body {
   image-rendering: auto;
 }
 
-/* --- FLOATING BANNER --- */
+/* --- FLOATING BANNER (compact top-edge toast so it never blocks gameplay sightlines!) --- */
 .stage-banner {
   position: absolute;
-  inset: 0;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -303,24 +310,27 @@ html, body {
   pointer-events: none;
   z-index: 6;
   text-align: center;
-  background: radial-gradient(circle, rgba(7, 8, 18, 0.65) 0%, rgba(7, 8, 18, 0) 70%);
+  background: rgba(7, 8, 18, 0.78);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
 .banner-title {
   font-family: var(--comic-font);
-  font-size: clamp(1.8rem, 6vw, 2.8rem);
+  font-size: clamp(0.95rem, 3vw, 1.25rem);
   font-weight: 900;
   color: var(--neon-gold);
-  text-shadow: 0 0 18px rgba(251, 191, 36, 0.85), 3px 3px 0 #1e1b24;
-  letter-spacing: 0.04em;
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.7), 2px 2px 0 #1e1b24;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
 }
 
 .banner-sub {
-  margin-top: 6px;
-  font-size: clamp(0.85rem, 2.8vw, 1.1rem);
+  margin-top: 2px;
+  font-size: clamp(0.68rem, 2vw, 0.82rem);
   font-weight: 800;
-  color: #fff;
-  text-shadow: 0 0 12px rgba(34, 211, 238, 0.8), 2px 2px 0 #1e1b24;
+  color: #e2e8f0;
+  text-shadow: 1px 1px 0 #1e1b24;
+  line-height: 1.2;
 }
 
 /* --- OVERLAYS --- */
