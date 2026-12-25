@@ -173,8 +173,10 @@
     </svg>`;
   }
 
-  // --- CUTSCENE SCRIPTS ---
-  const CUTSCENES = {
+  // --- CUTSCENE SCRIPTS (built dynamically for Player 1's chosen character!) ---
+  function buildCutscenes(p1Char = 'weird') {
+    const weirdGuySvg = (opts) => renderCharSvgById(p1Char, opts);
+    return {
     intro: {
       title: 'WEIRD GUY COMICS · INTRO',
       panels: [
@@ -727,7 +729,8 @@
         `, '#F0FDF4')
       ]
     }
-  };
+    };
+  }
 
   // Canonical Interrupting Guy from superbear1859/weird-guy-comics Volume #14 (filled dark oval dot eyes!)
   function interruptingGuySvg({ x = 75, y = 325, scale = 0.78, rot = 0, mouth = 'yell', arms = 'up', waterAura = false }) {
@@ -855,57 +858,73 @@
     ]
   };
 
-  function getCutscene(key, players = 1) {
-    const base = CUTSCENES[key];
-    const count = typeof players === 'boolean' ? (players ? 2 : 1) : (players || 1);
-    if (!base || count < 2) return base;
+  const CHAR_BUBBLE_STYLE = {
+    weird: { fill: '#FEF9C3', spiky: true },
+    interrupting: { fill: '#FCE7F3', spiky: true },
+    wrong: { fill: '#DCFCE7', spiky: false },
+    cabilo: { fill: '#FFEDD5', spiky: false }
+  };
 
-    const custom2 = TWO_P_LINES[key];
-    const custom3 = THREE_P_LINES[key];
-    const custom4 = FOUR_P_LINES[key];
+  function getCameoLines(charId, key, idx) {
+    if (charId === 'interrupting') {
+      const c = TWO_P_LINES[key];
+      if (c && c[idx]) return c[idx];
+      return idx === 0 ? ['WAIT!! INTERRUPTING GUY', 'IS HERE TOO!!'] : ['WE GOT THIS!!', 'CO-OP TIME!!'];
+    }
+    if (charId === 'wrong') {
+      const c = THREE_P_LINES[key];
+      if (c && c[idx]) return c[idx];
+      return idx === 0 ? ['HI!! WRONG GUY HERE!!', '(IN UNDERPANTS!)'] : ['CO-OP SQUAD!!', 'LET US CHOMP!!'];
+    }
+    if (charId === 'cabilo') {
+      const c = FOUR_P_LINES[key];
+      if (c && c[idx]) return c[idx];
+      return idx === 0 ? ['YAY!! CABILO IS HERE!!', 'ARMBAND POWER!!'] : ['CO-OP SQUAD!!', 'SO HAPPY TO HELP!!'];
+    }
+    return idx === 0 ? ['WEIRD GUY IS READY!!', 'CHOMP TIME!!'] : ['LET\'S SPLASH THOSE', 'LAVA BUCKETS!!'];
+  }
+
+  function getCutscene(key, players = 1, playerChars = ['weird', 'interrupting', 'wrong', 'cabilo']) {
+    const count = typeof players === 'boolean' ? (players ? 2 : 1) : (players || 1);
+    const chars = Array.isArray(playerChars) && playerChars.length >= 4
+      ? playerChars
+      : ['weird', 'interrupting', 'wrong', 'cabilo'];
+
+    const base = buildCutscenes(chars[0])[key];
+    if (!base) return null;
+    if (count < 2) return base;
+
     const panels = base.panels.map((svgStr, idx) => {
-      const lines2 = (custom2 && custom2[idx])
-        ? custom2[idx]
-        : (idx === 0
-          ? ['WAIT!! INTERRUPTING GUY', 'IS HERE TOO!!']
-          : ['WE GOT THIS!!', 'CO-OP TIME!!']);
+      const st2 = CHAR_BUBBLE_STYLE[chars[1]] || CHAR_BUBBLE_STYLE.interrupting;
       let cameo = `
         <g>
-          ${interruptingGuySvg({ x: 74, y: 332, scale: 0.64, rot: 5, mouth: 'yell', arms: 'up', waterAura: idx > 0 })}
+          ${renderCharSvgById(chars[1], { x: 74, y: 332, scale: 0.64, rot: 5, arms: 'up', waterAura: idx > 0 })}
           ${speechBubble({
             cx: 158, cy: 196, rx: 128, ry: 34, tailX: 88, tailY: 268,
-            spiky: true, fill: '#FCE7F3', fontSize: 13.5, lines: lines2
+            spiky: st2.spiky, fill: st2.fill, fontSize: 13.5, lines: getCameoLines(chars[1], key, idx)
           })}
         </g>
       `;
       if (count >= 3) {
-        const lines3 = (custom3 && custom3[idx])
-          ? custom3[idx]
-          : (idx === 0
-            ? ['HI!! WRONG GUY HERE!!', '(IN UNDERPANTS!)']
-            : ['CO-OP SQUAD!!', 'LET US CHOMP!!']);
+        const st3 = CHAR_BUBBLE_STYLE[chars[2]] || CHAR_BUBBLE_STYLE.wrong;
         cameo += `
           <g>
-            ${wrongGuySvg({ x: 486, y: 332, scale: 0.62, rot: -4, mouth: 'chomp', arms: 'up', waterAura: idx > 0 })}
+            ${renderCharSvgById(chars[2], { x: 486, y: 332, scale: 0.62, rot: -4, arms: 'up', waterAura: idx > 0 })}
             ${speechBubble({
               cx: 416, cy: 198, rx: 122, ry: 33, tailX: 472, tailY: 268,
-              spiky: false, fill: '#DCFCE7', fontSize: 13, lines: lines3
+              spiky: st3.spiky, fill: st3.fill, fontSize: 13, lines: getCameoLines(chars[2], key, idx)
             })}
           </g>
         `;
       }
       if (count >= 4) {
-        const lines4 = (custom4 && custom4[idx])
-          ? custom4[idx]
-          : (idx === 0
-            ? ['YAY!! CABILO IS HERE!!', 'ARMBAND POWER!!']
-            : ['4-PLAYER SQUAD!!', 'SO HAPPY TO HELP!!']);
+        const st4 = CHAR_BUBBLE_STYLE[chars[3]] || CHAR_BUBBLE_STYLE.cabilo;
         cameo += `
           <g>
-            ${cabiloSvg({ x: 280, y: 368, scale: 0.56, rot: 2, mouth: 'chomp', arms: 'up', waterAura: idx > 0 })}
+            ${renderCharSvgById(chars[3], { x: 280, y: 368, scale: 0.56, rot: 2, arms: 'up', waterAura: idx > 0 })}
             ${speechBubble({
               cx: 280, cy: 432, rx: 118, ry: 28, tailX: 280, tailY: 392,
-              spiky: false, fill: '#FFEDD5', fontSize: 12.5, lines: lines4
+              spiky: st4.spiky, fill: st4.fill, fontSize: 12.5, lines: getCameoLines(chars[3], key, idx)
             })}
           </g>
         `;
@@ -918,6 +937,8 @@
       panels
     };
   }
+
+  const CUTSCENES = buildCutscenes('weird');
 
   const CHARACTERS = [
     { id: 'weird', name: 'Weird Guy' },

@@ -468,7 +468,7 @@
 
   // --- CUTSCENES ---
   function startCutscene(key, onDone) {
-    const cs = Chompers.Comics.getCutscene(key, playerCount);
+    const cs = Chompers.Comics.getCutscene(key, playerCount, playerChars);
     if (!cs) {
       if (onDone) onDone();
       return;
