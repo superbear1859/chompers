@@ -220,6 +220,9 @@
   const STARTING_LIVES = 4;
   const BOSS_LIVES = 3;
   const maxLivesFor = (cfg, count = playerCount, practice = isPracticeMode) => {
+    if (cfg && cfg.id >= 61) {
+      return practice ? 8 : 4;
+    }
     const bonus20 = (cfg && cfg.id >= 20) ? 1 : 0;
     const bonus31 = (cfg && cfg.id >= 31) ? 1 : 0;
     const bonus60 = (cfg && cfg.id >= 60) ? 1 : 0;
