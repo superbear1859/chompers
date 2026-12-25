@@ -2302,7 +2302,7 @@
       bossVariant: 'overlord',
       bossCutscene: 'supremeOverlordIntro',
       obsidianCutscene: 'supremeOverlordObsidian',
-      bossMaxHp: 75,
+      bossMaxHp: 100,
       guardCount: 5,
       guardSpeed: 3.5,
       map: [
