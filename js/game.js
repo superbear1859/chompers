@@ -374,7 +374,8 @@
     elHigh.textContent = highScore.toLocaleString();
     const perMax = maxLivesFor(levelCfg, playerCount);
     const inRun = mode !== 'title';
-    const fmtLives = (n) => (n <= 0 ? '💀' : (n <= 5 ? '😬'.repeat(n) : `😬×${n}`));
+    const shieldLife = (inRun && hasShield) ? '<span class="shield-life" title="Bubble Shield">😬</span>' : '';
+    const fmtLives = (n) => (n <= 0 ? '💀' : `${n <= 5 ? '😬'.repeat(n) : `😬×${n}`}${shieldLife}`);
     if (playerCount > 1) {
       const p1L = (inRun && player) ? player.lives : perMax;
       const p2L = (inRun && player2) ? player2.lives : perMax;
@@ -390,10 +391,10 @@
         const p4L = (inRun && player4) ? player4.lives : perMax;
         parts.push(`P4:${fmtLives(p4L)}`);
       }
-      elLives.textContent = parts.join(' ');
+      elLives.innerHTML = parts.join(' ');
     } else {
       const p1L = (inRun && player) ? player.lives : perMax;
-      elLives.textContent = fmtLives(p1L);
+      elLives.innerHTML = fmtLives(p1L);
     }
     const prefix = isPracticeMode ? '🎯 PRACTICE · ' : '';
     elStageLabel.textContent = `${prefix}STAGE ${levelCfg.id} · ${levelCfg.name.toUpperCase()}`;

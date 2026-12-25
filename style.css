@@ -121,6 +121,12 @@ html, body {
   font-size: 0.9rem;
 }
 
+.shield-life {
+  display: inline-block;
+  filter: hue-rotate(78deg) saturate(2.2) brightness(1.06) drop-shadow(0 0 6px #4ade80);
+  transform: scale(1.06);
+}
+
 .hud-actions {
   display: flex;
   gap: 6px;
