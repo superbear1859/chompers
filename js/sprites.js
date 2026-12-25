@@ -24,7 +24,7 @@
   // Oval white head, iconic floating V-shaped ANGRY EYEBROWS above forehead,
   // vertical slit eyes (or wide/squint), bean torso, stick limbs, jagged chompers!
   function drawWeirdGuy(ctx, x, y, opts = {}) {
-    const {
+    let {
       dir = { x: 1, y: 0 },
       chompPhase = 0,
       waterActive = false,

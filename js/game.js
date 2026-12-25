@@ -424,14 +424,15 @@
       const elBossLabel = document.getElementById('boss-phase-label');
       if (elBossLabel) {
         const variant = levelCfg.bossVariant || (levelCfg.isEmperor ? 'emperor' : 'king');
-        const labelMap = {
-          king: '👑 KING LAVA BUCKET',
-          emperor: '👑 LAVA BUCKET EMPEROR',
-          phantom: '👻 MAGMA PHANTOM',
-          titan: '🌋 VOLCANO TITAN',
-          overlord: '🌌 COSMIC LAVA OVERLORD'
+        const iconMap = {
+          king: '👑',
+          emperor: '👑',
+          phantom: '👻',
+          titan: '🌋',
+          overlord: '🌌'
         };
-        elBossLabel.textContent = labelMap[variant] || '👑 KING LAVA BUCKET';
+        const cleanName = (levelCfg.name || 'KING LAVA BUCKET').replace(/!+$/, '').toUpperCase();
+        elBossLabel.textContent = `${iconMap[variant] || '👑'} ${cleanName}`;
       }
       if (bossPhase === 3) {
         const totalG = levelCfg.guardCount || 2;
@@ -1323,7 +1324,9 @@
       { c: 1, r: 19 },
       { c: 19, r: 19 },
       { c: 10, r: 1 },
-      { c: 10, r: 19 }
+      { c: 10, r: 19 },
+      { c: 1, r: 9 },
+      { c: 19, r: 9 }
     ];
     // Sort spawn corners farthest from Weird Guy so guards never spawn on top of him
     corners.sort((a, b) => {
