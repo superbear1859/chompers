@@ -692,7 +692,131 @@
           ${weirdGuySvg({ x: 255, y: 300, scale: 1.06, mouth: 'chomp', arms: 'water', waterAura: true })}
           ${speechBubble({
             cx: 280, cy: 92, rx: 226, ry: 58, tailX: 265, tailY: 195, spiky: true, fill: '#FEF9C3',
-            lines: ['STAGE 60 GRAND FINALE!!', 'MY CHOMPERS ARE READY!!'], fontSize: 19
+            lines: ['STAGE 60 BOSS SHOWDOWN!!', 'MY CHOMPERS ARE READY!!'], fontSize: 19
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    supremeOverlordObsidian: {
+      title: 'WEIRD GUY COMICS · OVERLORD COOLED!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 295, scale: 1.58, color: '#1E1B4B', emperor: true, obsidian: true })}
+          ${weirdGuySvg({ x: 140, y: 308, scale: 0.9, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 340, cy: 94, rx: 214, ry: 56, tailX: 365, tailY: 195, fill: '#F1F5F9',
+            lines: ['SUPREME OVERLORD... FROZEN?!', 'SOLID OBSIDIAN!!'], fontSize: 18
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 302, scale: 1.0, eyes: 'wide', mouth: 'chomp', arms: 'up' })}
+          ${speechBubble({
+            cx: 280, cy: 90, rx: 230, ry: 58, tailX: 265, tailY: 195, spiky: true, fill: '#DCFCE7',
+            lines: ['THE CRYSTAL CAVERNS OPENED!!', 'ONWARD TO CHAPTER 13!!'], fontSize: 18
+          })}
+        `, '#F0FDF4')
+      ]
+    },
+    pharaohIntro: {
+      title: 'WEIRD GUY COMICS · PHANTOM PHARAOH!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 355, y: 288, scale: 1.62, rot: -4, color: '#A855F7', crown: true })}
+          ${weirdGuySvg({ x: 108, y: 320, scale: 0.74, eyes: 'wide', mouth: 'chomp' })}
+          ${speechBubble({
+            cx: 288, cy: 86, rx: 230, ry: 58, tailX: 348, tailY: 168, spiky: true, fill: '#F3E8FF',
+            lines: ['I AM THE PHANTOM PHARAOH!!', 'CATCH ME IF YOU CAN!!'], fontSize: 18
+          })}
+        `, '#FAF5FF'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 300, scale: 1.04, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 222, ry: 58, tailX: 265, tailY: 195, spiky: true, fill: '#FEF9C3',
+            lines: ['STAGE 65 CRYSTAL BATTLE!!', 'SPLASH THAT TELEPORTING BUCKET!!'], fontSize: 17
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    pharaohObsidian: {
+      title: 'WEIRD GUY COMICS · PHARAOH FROZEN!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 298, scale: 1.52, color: '#1E1B4B', crown: true, obsidian: true })}
+          ${weirdGuySvg({ x: 140, y: 308, scale: 0.9, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 340, cy: 94, rx: 210, ry: 56, tailX: 365, tailY: 195, fill: '#F1F5F9',
+            lines: ['MY CRYSTAL TELEPORT FAILED!!', 'OBSIDIAN STATUE!!'], fontSize: 18
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 350, y: 290, scale: 1.58, rot: 4, color: '#F97316', crown: true })}
+          ${weirdGuySvg({ x: 108, y: 320, scale: 0.74, eyes: 'wide', mouth: 'chomp', arms: 'up' })}
+          ${speechBubble({
+            cx: 290, cy: 88, rx: 226, ry: 58, tailX: 345, tailY: 172, spiky: true, fill: '#FFEDD5',
+            lines: ['NEXT STOP: THE TIME-WARP', 'BAKERY & CHRONO TITAN!!'], fontSize: 18
+          })}
+        `, '#FFF7ED')
+      ]
+    },
+    chronoTitanIntro: {
+      title: 'WEIRD GUY COMICS · CHRONO VOLCANO TITAN!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 355, y: 285, scale: 1.66, rot: 3, color: '#EA580C', crown: true })}
+          ${weirdGuySvg({ x: 106, y: 322, scale: 0.74, eyes: 'wide', mouth: 'chomp' })}
+          ${speechBubble({
+            cx: 285, cy: 84, rx: 232, ry: 58, tailX: 345, tailY: 165, spiky: true, fill: '#FFEDD5',
+            lines: ['THE CHRONO VOLCANO TITAN!!', 'DODGE MY 8-WAY MAGMA RINGS!!'], fontSize: 17
+          })}
+        `, '#FFF7ED'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 300, scale: 1.04, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 222, ry: 58, tailX: 265, tailY: 195, spiky: true, fill: '#FEF9C3',
+            lines: ['STAGE 70 TIME-WARP CLASH!!', 'COOL THE CHRONO TITAN!!'], fontSize: 18
+          })}
+        `, '#F0F9FF')
+      ]
+    },
+    chronoTitanObsidian: {
+      title: 'WEIRD GUY COMICS · CHRONO TITAN COOLED!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 365, y: 295, scale: 1.58, color: '#1E1B4B', crown: true, obsidian: true })}
+          ${weirdGuySvg({ x: 140, y: 308, scale: 0.9, mouth: 'smug', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 340, cy: 94, rx: 212, ry: 56, tailX: 365, tailY: 195, fill: '#F1F5F9',
+            lines: ['OUT OF TIME... AND OUT OF LAVA!!', 'SOLID OBSIDIAN!!'], fontSize: 18
+          })}
+        `, '#F8FAFC'),
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 350, y: 284, scale: 1.68, rot: -4, color: '#DC2626', emperor: true })}
+          ${weirdGuySvg({ x: 108, y: 320, scale: 0.74, eyes: 'wide', mouth: 'chomp', arms: 'up' })}
+          ${speechBubble({
+            cx: 290, cy: 88, rx: 230, ry: 58, tailX: 345, tailY: 168, spiky: true, fill: '#FEE2E2',
+            lines: ['CHAPTER 15 AWAITS: THE', 'INFINITY LAVA EMPEROR!!'], fontSize: 18
+          })}
+        `, '#FEF2F2')
+      ]
+    },
+    infinityEmperorIntro: {
+      title: 'WEIRD GUY COMICS · STAGE 75 GRAND FINALE!!',
+      panels: [
+        wrapComicPanel(`
+          ${lavaBucketSvg({ x: 355, y: 280, scale: 1.72, rot: -3, color: '#DC2626', emperor: true })}
+          <circle cx="206" cy="246" r="22" fill="#F97316" stroke="#38BDF8" stroke-width="4"/>
+          <circle cx="206" cy="246" r="11" fill="#FEF08A"/>
+          ${weirdGuySvg({ x: 105, y: 322, scale: 0.74, eyes: 'wide', mouth: 'chomp' })}
+          ${speechBubble({
+            cx: 285, cy: 84, rx: 234, ry: 58, tailX: 345, tailY: 160, spiky: true, fill: '#FEE2E2',
+            lines: ['I AM THE INFINITY LAVA EMPEROR!!', '88 HP & 5 INFINITY GUARDS!!'], fontSize: 17
+          })}
+        `, '#FEF2F2'),
+        wrapComicPanel(`
+          ${weirdGuySvg({ x: 255, y: 300, scale: 1.06, mouth: 'chomp', arms: 'water', waterAura: true })}
+          ${speechBubble({
+            cx: 280, cy: 92, rx: 226, ry: 58, tailX: 265, tailY: 195, spiky: true, fill: '#FEF9C3',
+            lines: ['STAGE 75 GRAND FINALE!!', 'MY CHOMPERS ARE READY!!'], fontSize: 19
           })}
         `, '#F0F9FF')
       ]

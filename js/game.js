@@ -2064,7 +2064,7 @@
     btnPracticeTabBosses.setAttribute('aria-selected', String(isBossTab));
     elPracticeSub.textContent = isBossTab
       ? 'Choose any boss fight to practice straight away!'
-      : 'Choose any of the 60 stages to practice — won\'t change campaign progress!';
+      : `Choose any of the ${Chompers.LEVELS.length} stages to practice — won't change campaign progress!`;
 
     const variantIcon = {
       king: '👑',
