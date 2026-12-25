@@ -2496,7 +2496,7 @@
       bossVariant: 'phantom',
       bossCutscene: 'pharaohIntro',
       obsidianCutscene: 'pharaohObsidian',
-      bossMaxHp: 78,
+      bossMaxHp: 110,
       guardCount: 5,
       guardSpeed: 3.6,
       map: [
@@ -2690,7 +2690,7 @@
       bossVariant: 'titan',
       bossCutscene: 'chronoTitanIntro',
       obsidianCutscene: 'chronoTitanObsidian',
-      bossMaxHp: 82,
+      bossMaxHp: 125,
       guardCount: 5,
       guardSpeed: 3.7,
       map: [
@@ -2883,7 +2883,7 @@
       isEmperor: true,
       bossVariant: 'overlord',
       bossCutscene: 'infinityEmperorIntro',
-      bossMaxHp: 88,
+      bossMaxHp: 145,
       guardCount: 5,
       guardSpeed: 3.8,
       map: [

@@ -809,7 +809,7 @@
           ${weirdGuySvg({ x: 105, y: 322, scale: 0.74, eyes: 'wide', mouth: 'chomp' })}
           ${speechBubble({
             cx: 285, cy: 84, rx: 234, ry: 58, tailX: 345, tailY: 160, spiky: true, fill: '#FEE2E2',
-            lines: ['I AM THE INFINITY LAVA EMPEROR!!', '88 HP & 5 INFINITY GUARDS!!'], fontSize: 17
+            lines: ['I AM THE INFINITY LAVA EMPEROR!!', '145 HP & 5 INFINITY GUARDS!!'], fontSize: 17
           })}
         `, '#FEF2F2'),
         wrapComicPanel(`
